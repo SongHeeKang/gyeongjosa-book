@@ -110,6 +110,21 @@ class _FakeRepository extends Repository {
   Future<List<EventSummary>> eventSummaries() async =>
       [if (event case final e?) EventSummary(event: e, count: 0, total: 0)];
   List<ReceptionSummary> receptions = [];
+
+  /// 다른 사람 행사 장부 작성 화면용 (추가 AG 테스트)
+  @override
+  Future<ReceptionPackage?> getReceptionPackage(String id) async => ReceptionPackage(
+        Reception(
+          id: id,
+          title: '누나 결혼식',
+          eventType: '결혼',
+          date: DateTime(2026, 12, 26),
+          sides: const ['신랑측', '신부측'],
+          operatorName: '희강',
+          startedAt: DateTime(2026, 12, 26, 11),
+        ),
+        const [],
+      );
   @override
   Future<List<ReceptionSummary>> receptionSummaries() async => receptions;
   @override
@@ -214,9 +229,36 @@ void main() {
       expect(repo.people.length, 51);
     });
 
-    testWidgets('남은 인원이 6명 이상이면 안내를 보여주지 않는다', (tester) async {
-      await open(tester, myReceive, people: 44);
+    testWidgets('추가 AG: 남은 인원 11명(39명)이면 안내 없음, 10명(40명)부터 주황 안내 + [프로 보기]', (tester) async {
+      await open(tester, myReceive, people: 39);
       expect(find.textContaining('무료로'), findsNothing);
+    });
+
+    testWidgets('추가 AG: 40명이면 "무료로 10명 더", [프로 보기] → 결제 화면 → 닫으면 적던 이름 · 금액 그대로',
+        (tester) async {
+      await open(tester, myReceive, people: 40);
+      expect(find.text('무료로 10명 더 적을 수 있어요'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, '새손님');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('프로 보기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallScreen), findsOneWidget);
+      await tester.tap(find.text('나중에 할게요'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallScreen), findsNothing);
+      expect(find.text('새손님'), findsOneWidget);
+    });
+
+    testWidgets('추가 AG: 49명이면 "무료로 1명 더"', (tester) async {
+      await open(tester, myReceive, people: 49);
+      expect(find.text('무료로 1명 더 적을 수 있어요'), findsOneWidget);
+    });
+
+    testWidgets('추가 AG: 다른 사람 행사 장부 작성 화면에는 안내가 없다', (tester) async {
+      await open(tester, const ReceiveMoneyScreen(target: ReceptionTarget('r1')),
+          people: 45);
+      expect(find.textContaining('무료로'), findsNothing);
+      expect(find.text('프로 보기'), findsNothing);
     });
   });
 
@@ -555,6 +597,33 @@ void main() {
       await tester.tap(start);
       await tester.pumpAndSettle();
       expect(repo.insertedEvents.single.isMine, isTrue);
+    });
+  });
+
+  group('추가 AG: 내 행사를 고르면 사람 한도 안내 상자', () {
+    const notice = '무료는 사람 50명까지예요. 손님이 많으면 평생 4,900원으로 제한 없이 쓸 수 있어요';
+    testWidgets('무료 · [내 행사]에서만 보이고, [다른 사람 행사]에서는 없다', (tester) async {
+      await open(tester, const ReceptionFormScreen(), myEvents: 0);
+      expect(find.text(notice), findsNothing); // 아직 고르지 않음
+      await tester.tap(find.text('내 행사'));
+      await tester.pumpAndSettle();
+      expect(find.text(notice), findsOneWidget);
+      // 기존 두 줄 안내 바로 아래
+      expect(tester.getTopLeft(find.text(notice)).dy,
+          greaterThan(tester.getTopLeft(find.text('저장한 뒤에는 바꿀 수 없어요')).dy));
+      await tester.tap(find.text('다른 사람 행사'));
+      await tester.pumpAndSettle();
+      expect(find.text(notice), findsNothing);
+    });
+
+    testWidgets('행사 탭 \'내 행사 + 추가\'로 바로 들어와도 보인다', (tester) async {
+      await open(tester, const ReceptionFormScreen(whose: true), myEvents: 0);
+      expect(find.text(notice), findsOneWidget);
+    });
+
+    testWidgets('프로면 보이지 않는다', (tester) async {
+      await open(tester, const ReceptionFormScreen(whose: true), myEvents: 0, pro: true);
+      expect(find.text(notice), findsNothing);
     });
   });
 }

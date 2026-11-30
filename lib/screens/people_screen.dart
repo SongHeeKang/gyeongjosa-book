@@ -9,6 +9,8 @@ import '../services/limits.dart';
 import '../services/pro_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/test_id.dart';
+import '../widgets/pro_gate.dart';
+import '../widgets/free_people_warning.dart';
 import '../widgets/common.dart';
 import '../widgets/person_form_sheet.dart';
 import '../widgets/coach_mark.dart';
@@ -54,11 +56,18 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
 
   /// 칩 아래 · 목록 위 제목 줄: '전체 n명'(무료면 '· 무료 50명까지' + 얇은 막대) / '가족 n명' /
   /// '검색 결과 n명', 오른쪽 [+ 추가]. 프로여도 인원은 늘 보인다.
+  /// 칩 아래 · 목록 위 제목 줄: '전체 n명'(무료면 '· 무료 50명까지') / '가족 n명' / '검색 결과 n명',
+  /// 오른쪽 [+ 추가]. 무료면 그 아래 얇은 막대(전체 인원 기준, 칩 · 검색과 상관없이).
+  /// 남은 인원이 [kFreePeopleWarnRemaining]명 이하면(40명부터) 막대를 주황으로 바꾸고
+  /// 막대 아래에 "무료로 n명 더 적을 수 있어요" + [프로 보기] (추가 AG). 프로는 인원만.
   Widget _countHeader(List<PersonSummary> all, {required bool isPro}) {
     final searching = _search.text.trim().isNotEmpty;
     final label = searching ? '검색 결과' : (_relation ?? '전체');
     final count = searching || _relation != null ? _filter(all).length : all.length;
-    final showFree = !isPro && !searching && _relation == null;
+    final showFreeLabel = !isPro && !searching && _relation == null;
+    final remaining =
+        (FreeLimits.people - all.length).clamp(0, FreeLimits.people);
+    final warn = !isPro && remaining <= kFreePeopleWarnRemaining;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -68,7 +77,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             children: [
               TestId('people_count', child: Text('$label $count명',
                   style: AppText.sectionTitle)),
-              if (showFree) ...[
+              if (showFreeLabel) ...[
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text('· 무료 ${FreeLimits.people}명까지',
@@ -86,18 +95,41 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             ],
           ),
         ),
-        if (showFree)
+        if (!isPro)
           Padding(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 12),
-            child: TestId('people_limit_bar', child: ClipRRect(
+            padding: EdgeInsets.fromLTRB(
+                AppSpacing.page, 0, AppSpacing.page, warn ? 0 : 12),
+            child: TestId('people_limit_bar', selected: warn, child: ClipRRect(
               borderRadius: BorderRadius.circular(2),
               child: LinearProgressIndicator(
-                value: (count / FreeLimits.people).clamp(0.0, 1.0),
+                value: (all.length / FreeLimits.people).clamp(0.0, 1.0),
                 minHeight: 4,
-                color: AppColors.primary,
+                color: warn ? AppColors.freeWarn : AppColors.primary,
                 backgroundColor: AppColors.divider,
               ),
             )),
+          ),
+        if (warn)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, 12, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TestId('people_free_remaining', child: Text(
+                    freePeopleWarningText(remaining),
+                    style: AppText.sub.copyWith(
+                        fontSize: 12, color: AppColors.freeWarn),
+                  )),
+                ),
+                TestId('btn_people_free_pro', child: TextButton(
+                  style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  onPressed: () => showPaywall(context, ref),
+                  child: const Text('프로 보기', style: AppText.link),
+                )),
+              ],
+            ),
           ),
       ],
     );

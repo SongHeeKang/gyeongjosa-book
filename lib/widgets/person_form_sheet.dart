@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/test_id.dart';
 import 'amount_input.dart';
 import 'common.dart';
+import 'free_people_warning.dart';
 
 /// 사람 추가/수정 창. 새로 추가하면 새 사람의 id, 수정이면 기존 id 를 돌려준다.
 /// 새로 추가할 때는 무료 한도(kFreePeopleLimit명)를 먼저 확인한다.
@@ -153,6 +154,8 @@ class _PersonFormSheetState extends ConsumerState<PersonFormSheet> {
             ),
             const SizedBox(height: 16),
             if (widget.existing == null) ...[
+              // 사람 추가: 남은 무료 인원 (추가 AG)
+              const FreePeopleWarning(padding: EdgeInsets.only(bottom: 12)),
               TestId(
                 'btn_pick_contact',
                 child: OutlinedButton.icon(

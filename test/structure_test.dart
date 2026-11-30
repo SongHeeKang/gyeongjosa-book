@@ -1708,17 +1708,76 @@ void main() {
       final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
       expect(bar.value, closeTo(1 / 50, 1e-9));
 
-      // 칩을 고르면 '가족 1명', 무료 표시 · 막대는 '전체'일 때만
+      // 칩을 고르면 '가족 1명'. '· 무료 50명까지'는 '전체'일 때만, 막대는 전체 인원 기준으로 그대로 (추가 AG)
       await tester.tap(find.widgetWithText(ChoiceChip, '가족'));
       await tester.pumpAndSettle();
       expect(find.text('가족 1명'), findsOneWidget);
       expect(find.text('· 무료 50명까지'), findsNothing);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(
+          tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value,
+          closeTo(1 / 50, 1e-9));
+      // 1명이면 막대는 파랑, 안내 줄 없음
+      expect(
+          tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).color,
+          AppColors.primary);
+      expect(find.text('프로 보기'), findsNothing);
 
       await tester.tap(find.widgetWithText(ChoiceChip, '전체'));
       await tester.enterText(find.byType(TextField), '없는이름');
       await tester.pumpAndSettle();
       expect(find.text('검색 결과 0명'), findsOneWidget);
+    });
+
+    testWidgets('추가 AG: 39명은 파란 막대, 40명부터 주황 막대 + "무료로 10명 더" + [프로 보기]', (tester) async {
+      Future<void> withPeople(int n) async {
+        tester.view.physicalSize = const Size(1080, 2400);
+        tester.view.devicePixelRatio = 2.625;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({
+          'flutter.${PrefKeys.notifPermissionAsked}': true,
+          'flutter.${PrefKeys.devProOverride}': false,
+          'flutter.coach_seen_people': true,
+        });
+        final prefs = await SharedPreferences.getInstance();
+        final repo = FakeRepository()
+          ..summaries = [
+            for (var i = 0; i < n; i++)
+              PersonSummary(
+                  person: Person(id: i + 1, name: '사람$i', relation: i.isEven ? '가족' : '친구',
+                      createdAt: DateTime(2026)),
+                  sentTotal: 0,
+                  receivedTotal: 0),
+          ];
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(ProviderScope(
+          overrides: [
+            prefsProvider.overrideWithValue(prefs),
+            repositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(theme: buildAppTheme(), home: const PeopleScreen()),
+        ));
+        await tester.pumpAndSettle();
+      }
+
+      Color? barColor() => tester
+          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
+          .color;
+      await withPeople(39);
+      expect(barColor(), AppColors.primary);
+      expect(find.textContaining('무료로'), findsNothing);
+      await withPeople(40);
+      expect(barColor(), AppColors.freeWarn);
+      expect(find.text('무료로 10명 더 적을 수 있어요'), findsOneWidget);
+      expect(find.text('프로 보기'), findsOneWidget);
+      // 칩을 골라도 막대 · 안내는 전체 인원 기준
+      await tester.tap(find.widgetWithText(ChoiceChip, '가족'));
+      await tester.pumpAndSettle();
+      expect(find.text('가족 20명'), findsOneWidget);
+      expect(barColor(), AppColors.freeWarn);
+      expect(find.text('무료로 10명 더 적을 수 있어요'), findsOneWidget);
+      await tester.tap(find.text('프로 보기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallScreen), findsOneWidget);
     });
 
     testWidgets('프로: \'전체 1명\'만, 막대 없음', (tester) async {

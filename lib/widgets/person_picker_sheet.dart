@@ -9,6 +9,7 @@ import '../widgets/test_id.dart';
 import 'common.dart';
 import 'person_form_sheet.dart';
 import 'record_form_sheet.dart';
+import 'free_people_warning.dart';
 
 /// 사람을 고른다(또는 새로 추가). 고르지 않으면 null.
 Future<int?> pickPerson(BuildContext context, WidgetRef ref,
@@ -80,6 +81,10 @@ class _PersonPickerSheetState extends ConsumerState<_PersonPickerSheet> {
                   AppSpacing.page, 0, AppSpacing.page, 12),
               child: Text(widget.title, style: AppText.appTitle),
             ),
+            // 보냈어요: 여기서 새 사람을 추가할 수 있어 남은 무료 인원을 알려준다 (추가 AG)
+            const FreePeopleWarning(
+                padding: EdgeInsets.fromLTRB(
+                    AppSpacing.page, 0, AppSpacing.page, 12)),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               child: TestId('picker_search', child: TextField(

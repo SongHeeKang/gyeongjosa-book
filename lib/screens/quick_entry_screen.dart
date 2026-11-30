@@ -8,7 +8,6 @@ import '../models/gift_record.dart';
 import '../models/person.dart';
 import '../services/format.dart';
 import '../services/limit_service.dart';
-import '../services/limits.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/test_id.dart';
@@ -19,6 +18,7 @@ import '../widgets/common.dart';
 import '../widgets/person_name_field.dart';
 import '../widgets/record_form_sheet.dart';
 import '../widgets/screen_coach.dart';
+import '../widgets/free_people_warning.dart';
 
 /// 빠른 연속 입력(남의 행사에 보낸 돈): 이름 → 금액 버튼 탭(바로 저장) → 다음 이름.
 /// 받은 돈은 받은 돈 적기 화면(ReceiveMoneyScreen)에서 적는다.
@@ -198,7 +198,6 @@ class _QuickEntryScreenState extends ConsumerState<QuickEntryScreen> {
   Widget build(BuildContext context) {
     final detail = ref.watch(eventDetailProvider(widget.event.id!)).value;
     final people = ref.watch(allPeopleProvider).value ?? const <Person>[];
-    final remainingFree = ref.watch(remainingPeopleProvider).value;
     final hasName = _name.text.trim().isNotEmpty;
     // 키보드가 열려 있으면 바쁜 때: 제목을 줄이고 내역 대신 최근 저장 줄만 보여준다.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -278,19 +277,9 @@ class _QuickEntryScreenState extends ConsumerState<QuickEntryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (remainingFree != null && remainingFree <= 5)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2, bottom: 2),
-                      child: TestId(
-                        'free_remaining',
-                        child: Text(
-                          remainingFree > 0
-                              ? '무료로 $remainingFree명 더 적을 수 있어요'
-                              : '무료 ${FreeLimits.people}명이 다 찼어요. 이미 등록한 사람은 계속 적을 수 있어요',
-                          style: AppText.sub,
-                        ),
-                      ),
-                    ),
+                  // 무료 인원이 10명 이하로 남으면 미리 알려준다 (추가 AG)
+                  const FreePeopleWarning(
+                      padding: EdgeInsets.only(top: 2, bottom: 4)),
                   if (!keyboardOpen && !isShortScreen(context))
                     Text(widget.event.title, style: AppText.sectionTitle),
                   if (detail != null)

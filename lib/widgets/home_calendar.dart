@@ -95,9 +95,12 @@ class _HomeScheduleSectionState extends ConsumerState<HomeScheduleSection> {
   /// 주간 ↔ 월 달력. 고른 날(없으면 보고 있던 주 · 달)이 보이게 맞춘다.
   void _toggleMode(bool month) {
     if (month) {
+      // 고른 날 > 이번 주면 오늘(주가 달을 걸쳐도 오늘이 있는 달) > 그 주의 가운데 날
+      final week = _weekAt(_weekPage);
       final anchor = _selected ??
-          DateTime(_weekAt(_weekPage).year, _weekAt(_weekPage).month,
-              _weekAt(_weekPage).day + 3);
+          (_weekPage == _basePage
+              ? DateTime.now()
+              : DateTime(week.year, week.month, week.day + 3));
       _monthPage = _monthPageOf(anchor);
       _monthController?.dispose();
       _monthController = null;

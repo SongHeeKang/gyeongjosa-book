@@ -17,6 +17,7 @@ import '../widgets/test_id.dart';
 import '../widgets/amount_input.dart';
 import '../widgets/common.dart';
 import '../widgets/person_name_field.dart';
+import '../widgets/free_people_warning.dart';
 
 /// 행사 수정, 내 행사 만들기, 일정 추가(남의 행사).
 /// 일정 추가는 이름 · 종류 · 날짜 · 장소 · 전날 알림만 받고, 금액은 다녀온 뒤에 적는다.
@@ -352,6 +353,8 @@ class _EventFormScreenState extends ConsumerState<EventFormScreen> {
             const SizedBox(height: 20),
           ],
           if (isSchedule) ...[
+            // 일정 추가: 처음 보는 이름이면 새 사람이 생겨 남은 무료 인원을 알려준다 (추가 AG)
+            const FreePeopleWarning(padding: EdgeInsets.only(bottom: 12)),
             TestId(
               'input_name',
               child: PersonNameField(

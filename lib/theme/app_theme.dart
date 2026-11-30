@@ -18,6 +18,8 @@ class AppColors {
   static const sent = Color(0xFFD85A30);
   static const received = primary;
   static const sentSoft = Color(0xFFFBE9E3); // '보냄' 칩 바탕 (연한 코랄)
+  static const freeWarn = Color(0xFFD97706); // 무료 인원이 얼마 안 남았을 때 글자 · 사람 탭 막대 (주황)
+  static const freeWarnSoft = Color(0xFFFEF3E2); // 그 안내 줄 바탕 (연한 주황)
   static const calendarDot = textHint; // 홈 달력: 일정 · 행사 점 (회색)
   static const backupOk = success; // 홈 백업 아이콘: 7일 이내 백업
   static const backupDue = Color(0xFFF59E0B); // 홈 백업 아이콘의 주황 점: 백업 없음 · 30일 지남

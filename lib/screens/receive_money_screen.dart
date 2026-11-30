@@ -8,8 +8,6 @@ import '../models/gift_record.dart';
 import '../models/person.dart';
 import '../models/reception.dart';
 import '../services/format.dart';
-import '../services/limit_service.dart';
-import '../services/limits.dart';
 import '../services/receive_targets.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
@@ -24,6 +22,7 @@ import '../widgets/screen_coach.dart';
 import '../widgets/test_id.dart';
 import 'reception_form_screen.dart';
 import 'reception_summary_screen.dart';
+import '../widgets/free_people_warning.dart';
 
 /// 받은 돈 적기: 이름 입력 → 금액 버튼 탭(바로 저장) 또는 금액 입력 후 저장 → 다음 손님.
 /// 내 행사와 다른 사람 행사가 이 화면 하나를 같이 쓰고, 저장하는 곳만
@@ -406,22 +405,10 @@ class _ReceiveMoneyScreenState extends ConsumerState<ReceiveMoneyScreen> {
                   const SizedBox(height: 12),
                 ],
               ],
-              // 내 행사: 무료 한도가 거의 찼으면 미리 알려준다 (추가 M)
+              // 내 행사: 무료 인원이 10명 이하로 남으면 미리 알려준다 (추가 AG).
+              // 다른 사람 행사는 사람 탭에 안 들어가므로 절대 띄우지 않는다.
               if (_target.isMine)
-                if (ref.watch(remainingPeopleProvider).value case final free?
-                    when free <= 5)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: TestId(
-                      'free_remaining',
-                      child: Text(
-                        free > 0
-                            ? '무료로 $free명 더 적을 수 있어요'
-                            : '무료 ${FreeLimits.people}명이 다 찼어요. 이미 등록한 사람은 계속 적을 수 있어요',
-                        style: AppText.sub,
-                      ),
-                    ),
-                  ),
+                const FreePeopleWarning(padding: EdgeInsets.only(bottom: 6)),
               TestId('input_guest_name', child: nameField),
             ],
           ),

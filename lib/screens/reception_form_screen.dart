@@ -10,7 +10,10 @@ import '../models/event.dart';
 import '../models/reception.dart';
 import '../services/format.dart';
 import '../services/limit_service.dart';
+import '../services/limits.dart';
 import '../services/notification_service.dart';
+import '../services/pro_service.dart';
+import '../services/purchase_service.dart';
 import '../services/settings_service.dart';
 import 'event_actions.dart';
 import '../theme/app_theme.dart';
@@ -700,6 +703,8 @@ class _ReceptionFormScreenState extends ConsumerState<ReceptionFormScreen> {
                 false => '장부에만 저장돼요(사람 탭에 안 들어감) · 끝나면 장부 보내기',
                 null => '내 결혼식 · 돌잔치면 내 행사, 가족 · 친구 행사에서 받아 주면 다른 사람 행사',
               }, style: AppText.sub),
+              // 추가 AG: 무료 사용자가 [내 행사]를 고르면 사람 한도를 미리 알린다 (프로 · 다른 사람 행사 · 수정은 안 보임)
+              if (_whose == true && !ref.watch(isProProvider)) const _FreeLimitNotice(),
             ],
             const SizedBox(height: 20),
             TestId(
@@ -880,4 +885,45 @@ class _SideRow {
   _SideRow(this.original) : controller = TextEditingController(text: original);
   final String? original;
   final TextEditingController controller;
+}
+
+/// 무료 사용자가 [내 행사]를 고르면 보이는 연한 파랑 상자 (추가 AG).
+/// 숫자는 [FreeLimits.people], 가격은 결제 화면과 같은 값(Play 가격, 못 받으면 4,900원).
+class _FreeLimitNotice extends ConsumerWidget {
+  const _FreeLimitNotice();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final price = ref.watch(purchaseProvider).priceText;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: TestId(
+        'my_event_free_notice',
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: AppColors.primarySoft,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 1),
+                child: Icon(Icons.info_outline, size: 18, color: AppColors.primary),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '무료는 사람 ${FreeLimits.people}명까지예요. '
+                  '손님이 많으면 평생 $price으로 제한 없이 쓸 수 있어요',
+                  style: AppText.sub.copyWith(color: AppColors.text, height: 1.45),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

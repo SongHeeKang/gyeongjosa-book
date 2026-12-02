@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -16,6 +18,11 @@ import 'theme/app_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 설정 > 오픈소스 라이선스에 앱 글꼴(Noto Sans KR, SIL OFL) 라이선스도 넣는다
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(
+        ['Noto Sans KR'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   await initializeDateFormatting('ko_KR');
   final prefs = await SharedPreferences.getInstance();
 

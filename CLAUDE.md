@@ -43,6 +43,9 @@
 - 자동화 테스트는 이 저장소 밖의 별도 프로젝트(AutoTest: Python + behave + Appium + Allure)에 있다. 주요 위젯은 `lib/widgets/test_id.dart`의 `TestId('이름', child: ...)`로 감싸 resource-id를 붙인다. 화면을 고칠 때 이 식별자를 지우거나 이름을 바꾸지 않는다(바꾸면 README 표와 시나리오도 함께 고친다). 자동화용 APK는 debug 빌드.
 - 폰용 APK: VS Code 'Tasks: Run Task > 폰용 APK 올리기' = `scripts/upload_apk.sh`(release 빌드 → `경조사장부_{버전}_{빌드번호}_{날짜시간}.apk` → `.env.local`의 `APK_UPLOAD_DIR`(Synology Drive 동기화 폴더, git 제외)로 복사, 최근 5개만). 실행할 때마다 pubspec 빌드 번호 +1(성공했을 때만). 서명은 release 설정 그대로(지금은 이 맥의 `~/.android/debug.keystore`, SHA-256 bfa9e6dc…)라 이 파일이 바뀌면 폰에 덮어 설치가 안 된다.
 - 인앱 상품 ID: `pro_lifetime` (일회성 제품, 4,900원).
+- 결제 코드는 `lib/services/purchase_service.dart`. Play와 이야기하는 부분은 `StoreClient`(실제는 `PlayStoreClient`, 테스트는 `storeClientProvider`를 가짜로, `test/purchase_test.dart`). 앱 시작 때 `queryPastPurchases`로 isPro를 맞추고(Play 값 우선, 조회 실패 · 연결 안 됨이면 기기 캐시), [구매 복원]은 `restorePurchases()` → purchaseStream의 restored · purchased(5초 안에 안 오면 '복원할 구매가 없어요'). pending은 프로로 켜지 않고 확인(completePurchase)도 하지 않는다.
+- 설정 [문의하기] · [개인정보처리방침]은 `lib/services/support_links.dart`. 주소는 `kSupportEmail` · `kPrivacyPolicyUrl`(app_config.dart) 상수 하나씩. mailto는 `Uri.encodeComponent`로 이어 붙인다(queryParameters 금지, 공백이 '+'). 본문 끝에 앱 버전 · 기기 · 안드로이드(device_info_plus). 열기에 실패하면 주소 복사 + 스낵바. [오픈소스 라이선스]는 `showLicensePage`, 글꼴 OFL은 main.dart에서 `LicenseRegistry`에 넣는다.
+- 홈 '얼마 내셨어요?' 카드는 v1에서 숨김: `kShowHowMuchCard = false`(`showHowMuchCardProvider`, 코드는 남김).
 - 알림은 정확한 알람 권한 없이 일반 예약 알림(inexactAllowWhileIdle)만 사용. 일정마다 `reminder_days`(null 없음 · 0 당일 · 1 · 2)와 `reminder_hour`(0~23, DB v8). 새 일정 기본 1일 전 오전 9시. 예전 `notify` 컬럼은 읽지 않는다. 일정 화면 칩 [없음][2일 전][1일 전][당일] + 시간(1시간 단위). 권한이 꺼져 있으면 칩을 고를 때 허용 창 또는 [설정 열기] 안내(`ensureReminderPermission`), 저장은 막지 않는다. 앱을 켤 때 거절해도 스낵바 없음. 홈 '알림이 꺼져 있어요 · 켜기'는 알림 켠 다가오는 일정이 있을 때만. 설정에 켜짐/꺼짐 + [설정 열기].
 - 사람 탭 인원은 헤더가 아니라 칩 아래 제목 줄('전체 n명', 무료면 '· 무료 50명까지' + 막대).
 

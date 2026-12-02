@@ -9,6 +9,17 @@ const kShowHomeBackup = false;
 /// 테스트 전용 메뉴의 '엑셀 가져오기 보이기' 스위치로 이 값만 덮어써서 확인할 수 있다.
 const kShowExcelImport = false;
 
+/// 홈 '얼마 내셨어요?' 카드(날짜가 지난 일정에 금액 적기). v1에서는 숨긴다(12-02 결정, v2 후보).
+/// 코드는 남겨 두었으니 true로 바꾸면 다시 보인다.
+const kShowHowMuchCard = false;
+
+/// 문의 받는 이메일 (설정 [문의하기] 등 앱 전체에서 이 값만 쓴다)
+const kSupportEmail = 'appmihk87@gmail.com';
+
+/// 개인정보처리방침 (노션 공개 페이지, 설정에서 외부 브라우저로 연다)
+const kPrivacyPolicyUrl =
+    'https://heekangsong.notion.site/42a50fee523c80f3b7b7da93a0ef916e?pvs=73';
+
 /// 출시 전에 직접 채워 넣어야 하는 값들.
 class AppConfig {
   /// 출시용(2026-11-26): false. 릴리스 APK · AAB에는 설정의 테스트 메뉴가 나오지 않는다.
@@ -30,11 +41,4 @@ class AppConfig {
 
   /// 상품 정보를 못 불러올 때 보여줄 가격
   static const proFallbackPrice = '4,900원';
-
-  /// TODO(출시 전): Notion 또는 GitHub Pages에 올린 개인정보처리방침 주소로 바꾸세요.
-  static const privacyPolicyUrl =
-      'https://github.com/SongHeeKang/gyeongjosa-book/blob/main/PRIVACY.md';
-
-  /// TODO(출시 전): 문의 받을 이메일 주소로 바꾸세요.
-  static const supportEmail = 'support@example.com';
 }

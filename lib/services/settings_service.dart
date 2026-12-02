@@ -116,3 +116,6 @@ class ShowExcelImport extends Notifier<bool> {
 
 final showExcelImportProvider =
     NotifierProvider<ShowExcelImport, bool>(ShowExcelImport.new);
+
+/// 홈 '얼마 내셨어요?' 카드를 보여줄지 ([kShowHowMuchCard], v1은 false). 테스트에서 덮어쓴다.
+final showHowMuchCardProvider = Provider<bool>((ref) => kShowHowMuchCard);

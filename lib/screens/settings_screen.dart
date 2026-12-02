@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/database_helper.dart';
 import '../data/dummy_data.dart';
@@ -16,6 +14,7 @@ import '../services/notification_service.dart';
 import '../services/pro_service.dart';
 import '../services/purchase_service.dart';
 import '../services/settings_service.dart';
+import '../services/support_links.dart';
 import '../services/limit_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/test_id.dart';
@@ -25,10 +24,8 @@ import '../widgets/screen_coach.dart';
 import 'help_screen.dart';
 import 'restore_prompt.dart';
 
-final _appVersionProvider = FutureProvider<String>((ref) async {
-  final info = await PackageInfo.fromPlatform();
-  return '${info.version} (${info.buildNumber})';
-});
+final _appVersionProvider =
+    FutureProvider<String>((ref) => SupportLinks.appVersion());
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -103,11 +100,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         }
       });
 
-  Future<void> _open(Uri uri) async {
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && mounted) showSnack(context, '열 수 없어요: $uri');
-  }
-
   @override
   Widget build(BuildContext context) {
     final lastBackup = ref.watch(lastBackupProvider);
@@ -180,26 +172,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: () => Navigator.push(context,
                   MaterialPageRoute<void>(builder: (_) => const HelpScreen())),
             )),
-            ListTile(
+            TestId('btn_privacy', child: ListTile(
               leading: const Icon(Icons.privacy_tip_outlined, size: 24),
               title: const Text('개인정보처리방침'),
               subtitle: const Text('모든 기록은 이 폰에만 저장돼요'),
-              onTap: () => _open(Uri.parse(AppConfig.privacyPolicyUrl)),
-            ),
-            ListTile(
+              onTap: () => SupportLinks.openPrivacyPolicy(context),
+            )),
+            TestId('btn_contact', child: ListTile(
               leading: const Icon(Icons.mail_outline, size: 24),
               title: const Text('문의하기'),
-              onTap: () => _open(Uri(
-                scheme: 'mailto',
-                path: AppConfig.supportEmail,
-                query: 'subject=${Uri.encodeComponent('[경조사 장부] 문의')}',
-              )),
-            ),
-            ListTile(
+              subtitle: const Text(kSupportEmail),
+              onTap: () => SupportLinks.openSupportMail(context),
+            )),
+            TestId('btn_licenses', child: ListTile(
+              leading: const Icon(Icons.description_outlined, size: 24),
+              title: const Text('오픈소스 라이선스'),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: '경조사 장부',
+                applicationVersion: version,
+              ),
+            )),
+            TestId('settings_version', child: ListTile(
               leading: const Icon(Icons.info_outline, size: 24),
               title: const Text('앱 버전'),
               trailing: Text(version, style: AppText.sub),
-            ),
+            )),
             if (AppConfig.devToolsEnabled) ..._devTools(pro),
           ],
         ),

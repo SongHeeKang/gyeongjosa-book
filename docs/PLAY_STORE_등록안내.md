@@ -11,7 +11,7 @@
 | 설정의 테스트 메뉴 숨기기 (`testBuild = false`) | 완료 (2026-11-26) | — |
 | **업로드 서명 키 만들기 + `key.properties`** | 아직 | Claude에게 요청 |
 | **AAB 파일 만들기** (`flutter build appbundle`) | 아직 (서명 키가 있어야 함) | Claude에게 요청 |
-| 개인정보처리방침(PRIVACY.md) 8번 문의 이메일 넣기, 설정 [문의하기] 이메일 | 아직 (지금 `support@example.com`) | Claude에게 요청 |
+| 개인정보처리방침 주소(노션) · 설정 [문의하기] 이메일(appmihk87@gmail.com) | 완료 (2026-12-02, `kPrivacyPolicyUrl` · `kSupportEmail`) | — |
 | 스토어 그래픽 이미지 1024×500, 휴대전화 스크린샷 | 아직 | 직접 또는 Claude에게 요청 |
 
 > Play Console은 **테스트용(debug) 키로 서명한 AAB를 받지 않아요.** 업로드 키를 만들고 그 키로 서명한 AAB를 올려야 해요.

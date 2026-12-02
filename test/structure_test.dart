@@ -443,7 +443,7 @@ void main() {
 
   group('화면', () {
     Future<FakeRepository> pump(WidgetTester tester, Widget home,
-        {FakeRepository? repository}) async {
+        {FakeRepository? repository, bool howMuchCard = false}) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.625;
       addTearDown(tester.view.reset);
@@ -455,6 +455,7 @@ void main() {
         overrides: [
           prefsProvider.overrideWithValue(prefs),
           repositoryProvider.overrideWithValue(repo),
+          if (howMuchCard) showHowMuchCardProvider.overrideWithValue(true),
         ],
         child: MaterialApp(theme: buildAppTheme(), home: home),
       ));
@@ -675,6 +676,19 @@ void main() {
       expect(find.text('시작하기'), findsOneWidget);
     });
 
+    testWidgets('v1: 지난 일정이 있어도 \'얼마 내셨어요?\' 카드는 숨김 (kShowHowMuchCard = false)',
+        (tester) async {
+      expect(kShowHowMuchCard, isFalse);
+      final repo = FakeRepository()
+        ..pending = [
+          Event(id: 3, type: '결혼', title: '김철수 결혼식',
+              date: daysFromNow(-1), isMine: false, personId: 5),
+        ];
+      await pump(tester, const HomeScreen(), repository: repo);
+      expect(find.text('얼마 내셨어요?'), findsNothing);
+      expect(find.text('안 갔어요'), findsNothing);
+    });
+
     testWidgets('얼마 내셨어요: 금액을 누르면 일정에 연결된 보냄 기록이 생기고 사라진다',
         (tester) async {
       final repo = FakeRepository()
@@ -687,7 +701,7 @@ void main() {
               isMine: false,
               personId: 5),
         ];
-      await pump(tester, const HomeScreen(), repository: repo);
+      await pump(tester, const HomeScreen(), repository: repo, howMuchCard: true);
       expect(find.text('얼마 내셨어요?'), findsOneWidget);
 
       await tester.tap(find.text('10만').first); // 아래 '최근 6개월' 눈금에도 10만이 있다
@@ -710,7 +724,7 @@ void main() {
               isMine: false,
               personId: 5),
         ];
-      await pump(tester, const HomeScreen(), repository: repo);
+      await pump(tester, const HomeScreen(), repository: repo, howMuchCard: true);
       await tester.tap(find.text('안 갔어요'));
       await tester.pumpAndSettle();
       expect(repo.hidden, [3]);

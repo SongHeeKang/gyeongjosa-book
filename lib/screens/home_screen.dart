@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/providers.dart';
 import '../services/app_config.dart';
 import '../services/notification_permission.dart';
+import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/backup_guide.dart';
 import '../widgets/capped_scroll_list.dart';
@@ -123,7 +124,8 @@ class HomeScreen extends ConsumerWidget {
             }),
             const SizedBox(height: AppSpacing.section),
             const AppDivider(),
-            if (data.pending.isNotEmpty)
+            // v1에서는 숨김 (kShowHowMuchCard, 코드는 남겨 둠)
+            if (ref.watch(showHowMuchCardProvider) && data.pending.isNotEmpty)
               CoachTarget(
                 spot: CoachSpot.homePending,
                 child: TestId(

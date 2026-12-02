@@ -4,6 +4,11 @@ import 'package:flutter/foundation.dart';
 /// v1에서는 숨긴다(추가 X). 코드는 남겨 두었으니 true로 바꾸면 다시 보인다.
 const kShowHomeBackup = false;
 
+/// 엑셀 장부 가져오기(기획서 4-1)의 입구(행사 탭 '가져오기', 빈 화면 안내)를 보여줄지.
+/// v1 출시에는 숨기고(false) 다음 업데이트(v1.1)에서 true로 바꿔 공개한다.
+/// 테스트 전용 메뉴의 '엑셀 가져오기 보이기' 스위치로 이 값만 덮어써서 확인할 수 있다.
+const kShowExcelImport = false;
+
 /// 출시 전에 직접 채워 넣어야 하는 값들.
 class AppConfig {
   /// 출시용(2026-11-26): false. 릴리스 APK · AAB에는 설정의 테스트 메뉴가 나오지 않는다.

@@ -75,6 +75,26 @@ class PersonDetailScreen extends ConsumerWidget {
                     AppSpacing.page, 0, AppSpacing.page, 16),
                 child: Text(info, style: AppText.sub),
               ),
+              // 엑셀 장부 가져오기에서 '다른 사람'으로 만든 사람: 같은 이름이 있으니 확인 (4-1)
+              if (p.needsReview)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.page, 0, 12, 12),
+                  child: Row(children: [
+                    const Expanded(
+                      child: Text('확인 필요 · 사람 탭에 같은 이름이 있어요',
+                          style: AppText.warning),
+                    ),
+                    TestId('btn_person_reviewed', child: TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                      onPressed: () async {
+                        await ref.read(repositoryProvider).clearPersonReview(personId);
+                        ref.refreshData();
+                      },
+                      child: const Text('확인했어요', style: AppText.link),
+                    )),
+                  ]),
+                ),
               SummaryRow(
                   sent: d.sentTotal,
                   received: d.receivedTotal,

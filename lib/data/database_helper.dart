@@ -25,7 +25,7 @@ class DatabaseHelper {
   factory DatabaseHelper.separateConnection() => DatabaseHelper._(null, false);
 
   static const dbFileName = 'gyeongjosa.db';
-  static const _dbVersion = 8;
+  static const _dbVersion = 9;
 
   final String? _pathOverride;
   final bool _singleInstance;
@@ -201,6 +201,14 @@ class DatabaseHelper {
           'ALTER TABLE events ADD COLUMN reminder_hour INTEGER NOT NULL DEFAULT 9');
       await db.rawUpdate(
           'UPDATE events SET reminder_days = CASE WHEN notify = 1 THEN 1 ELSE NULL END, reminder_hour = 9');
+    },
+    // v9 (엑셀 장부 가져오기, 4-1): 같은 장부를 두 번 가져오지 않게 가져오기 키 · 가져온 시각,
+    // 같은 이름인데 '다른 사람'으로 가져온 사람의 '확인 필요' 표시. 기존 데이터는 빈 값 · 0.
+    9: (db) async {
+      await db.execute('ALTER TABLE events ADD COLUMN import_key TEXT');
+      await db.execute('ALTER TABLE events ADD COLUMN import_at TEXT');
+      await db.execute(
+          'ALTER TABLE people ADD COLUMN needs_review INTEGER NOT NULL DEFAULT 0');
     },
   };
 

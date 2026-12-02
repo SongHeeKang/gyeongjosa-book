@@ -26,6 +26,30 @@ class ExportService {
   static const kindLedger = '장부';
   static const kindHistory = '주고받은 내역';
 
+  // ── 행사 장부 엑셀 형식: 내보내기와 엑셀 장부 가져오기(excel_import_service.dart)가 같이 쓴다 ──
+  static const ledgerSheet = '명단';
+  static const totalsSheet = '합계';
+  static const infoSheet = '정보';
+  static const historySheet = '내역';
+  static const infoKindLabel = '파일 종류';
+
+  /// 1~2행 행사 정보 제목
+  static const labelTitle = '행사 이름';
+  static const labelType = '종류';
+  static const labelDate = '날짜';
+  static const labelOperator = '적은 사람';
+  static const labelPlace = '장소';
+  static const labelMemo = '메모';
+  static const labelSides = '구분 목록';
+
+  /// 4행 명단 열 제목 (가져오기는 순서가 아니라 이 제목으로 열을 찾는다)
+  static const colName = '이름';
+  static const colAmount = '금액';
+  static const colSide = '구분';
+  static const colMethod = '결제 방법';
+  static const colMeals = '식권';
+  static const colMemo = '메모';
+
   /// 파일 이름에 쓸 수 없는 글자를 '_'로 바꾼다.
   static String safeFileName(String name) =>
       name.replaceAll(RegExp(r'[/\\:*?"<>|]'), '_').trim();
@@ -43,18 +67,18 @@ class ExportService {
   // ───────────────────────── ① 행사 장부 ─────────────────────────
 
   static const ledgerHeader = [
-    '번호', '이름', '금액', '구분', '결제 방법', '식권', '메모', '적은 날짜', '시간',
+    '번호', colName, colAmount, colSide, colMethod, colMeals, colMemo, '적은 날짜', '시간',
     // 기획서 목록에는 없지만 앱에 저장된 값 (내 행사 손님만 값이 있음)
     '관계', '연락처', '확인 필요',
   ];
 
   static Uint8List buildLedger(LedgerExcel ledger, {DateTime? now}) {
     final book = _Book();
-    final list = book.sheet('명단');
+    final list = book.sheet(ledgerSheet);
     _writeInfo(list, ledger, 0); // 1~2행: 행사 정보
     _writeList(list, ledger, 3); // 4행: 열 제목, 5행부터 손님
     list.freezeRows = 4;
-    final sum = book.sheet('합계');
+    final sum = book.sheet(totalsSheet);
     _writeTotals(sum, ledger, 0);
     sum.freezeRows = 1;
     book.info(kindLedger, now ?? DateTime.now());
@@ -221,7 +245,7 @@ class ExportService {
         final byDate = b.date.compareTo(a.date);
         return byDate != 0 ? byDate : (b.id ?? 0).compareTo(a.id ?? 0);
       });
-    final list = book.sheet('내역');
+    final list = book.sheet(historySheet);
     list.header(0, historyHeader);
     for (var i = 0; i < sorted.length; i++) {
       final r = sorted[i];
@@ -426,12 +450,12 @@ class LedgerExcel {
       title: r.title,
       date: r.date,
       info: [
-        ('행사 이름', r.title),
-        ('종류', r.eventType),
-        ('날짜', toDbDate(r.date)),
+        (ExportService.labelTitle, r.title),
+        (ExportService.labelType, r.eventType),
+        (ExportService.labelDate, toDbDate(r.date)),
         ('행사 구분', r.imported ? '다른 사람 행사 (내 행사로 옮김)' : '다른 사람 행사'),
-        ('적은 사람', r.operatorName),
-        ('구분 목록', [
+        (ExportService.labelOperator, r.operatorName),
+        (ExportService.labelSides, [
           for (final s in r.sides)
             if (s != ReceptionDefaults.noSide) s,
         ].join(', ')),
@@ -472,13 +496,13 @@ class LedgerExcel {
       title: event.title,
       date: event.date,
       info: [
-        ('행사 이름', event.title),
-        ('종류', event.type),
-        ('날짜', toDbDate(event.date)),
+        (ExportService.labelTitle, event.title),
+        (ExportService.labelType, event.type),
+        (ExportService.labelDate, toDbDate(event.date)),
         ('행사 구분', event.isMine ? '내 행사' : '다른 사람 행사'),
-        ('장소', event.place ?? ''),
-        ('메모', event.memo ?? ''),
-        ('구분 목록', [
+        (ExportService.labelPlace, event.place ?? ''),
+        (ExportService.labelMemo, event.memo ?? ''),
+        (ExportService.labelSides, [
           for (final s in event.sides)
             if (s != ReceptionDefaults.noSide) s,
         ].join(', ')),
@@ -518,11 +542,11 @@ class _Book {
   }
 
   void info(String kind, DateTime now) {
-    final s = sheet('정보');
+    final s = sheet(ExportService.infoSheet);
     s
       ..text(0, 0, '앱 이름', bold: true)
       ..text(0, 1, ExportService.appName)
-      ..text(1, 0, '파일 종류', bold: true)
+      ..text(1, 0, ExportService.infoKindLabel, bold: true)
       ..text(1, 1, kind)
       ..text(2, 0, '형식 버전', bold: true)
       ..number(2, 1, ExportService.formatVersion, money: false)

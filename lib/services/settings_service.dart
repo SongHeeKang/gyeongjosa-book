@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// main()에서 SharedPreferences를 미리 열어 override 한다.
@@ -19,6 +21,7 @@ class PrefKeys {
   static const notifDeniedCount = 'notif_denied_count';
   static const proPurchased = 'pro_purchased';
   static const devProOverride = 'dev_pro_override';
+  static const devExcelImport = 'dev_excel_import';
   static const quickEntryRelation = 'quick_entry_relation';
   static const receptionOperator = 'reception_operator';
   static const onboardingSeen = 'onboarding_seen';
@@ -93,3 +96,23 @@ final lastBackupProvider =
     NotifierProvider<LastBackupNotifier, DateTime?>(LastBackupNotifier.new);
 
 // 홈 백업 배너는 추가 W에서 없앴다(홈 요약 줄의 백업 아이콘이 대신함). 저장된 닫은 시각(backupBannerDismissedAt)은 읽지 않는다.
+
+/// 엑셀 장부 가져오기 입구를 보여줄지 ([kShowExcelImport]).
+/// 테스트 도구를 쓸 수 있을 때만 '엑셀 가져오기 보이기' 스위치 값으로 덮어쓴다.
+class ShowExcelImport extends Notifier<bool> {
+  @override
+  bool build() {
+    if (!AppConfig.devToolsEnabled) return kShowExcelImport;
+    return ref.watch(prefsProvider).getBool(PrefKeys.devExcelImport) ??
+        kShowExcelImport;
+  }
+
+  Future<void> setDevOverride(bool value) async {
+    if (!AppConfig.devToolsEnabled) return;
+    await ref.read(prefsProvider).setBool(PrefKeys.devExcelImport, value);
+    state = value;
+  }
+}
+
+final showExcelImportProvider =
+    NotifierProvider<ShowExcelImport, bool>(ShowExcelImport.new);

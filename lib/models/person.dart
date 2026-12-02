@@ -6,6 +6,10 @@ class Person {
   final String? memo;
   final DateTime createdAt;
 
+  /// 엑셀 장부 가져오기에서 사람 탭에 같은 이름이 있는데 '다른 사람'으로 만든 사람.
+  /// 사람 탭 이름 옆 '확인 필요', 사람 상세의 [확인했어요]로 끈다.
+  final bool needsReview;
+
   const Person({
     this.id,
     required this.name,
@@ -13,6 +17,7 @@ class Person {
     this.phone,
     this.memo,
     required this.createdAt,
+    this.needsReview = false,
   });
 
   factory Person.fromMap(Map<String, Object?> m) => Person(
@@ -23,6 +28,7 @@ class Person {
         memo: m['memo'] as String?,
         createdAt: DateTime.tryParse(m['created_at'] as String? ?? '') ??
             DateTime.now(),
+        needsReview: (m['needs_review'] as int? ?? 0) == 1,
       );
 
   Map<String, Object?> toMap() => {
@@ -32,6 +38,7 @@ class Person {
         'phone': phone,
         'memo': memo,
         'created_at': createdAt.toIso8601String(),
+        'needs_review': needsReview ? 1 : 0,
       };
 
   Person copyWith({
@@ -39,6 +46,7 @@ class Person {
     String? relation,
     String? phone,
     String? memo,
+    bool? needsReview,
   }) =>
       Person(
         id: id,
@@ -47,6 +55,7 @@ class Person {
         phone: phone ?? this.phone,
         memo: memo ?? this.memo,
         createdAt: createdAt,
+        needsReview: needsReview ?? this.needsReview,
       );
 }
 

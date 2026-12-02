@@ -254,6 +254,14 @@ class _PersonRow extends StatelessWidget {
                             overflow: TextOverflow.ellipsis)),
                     const SizedBox(width: 6),
                     Text(p.relation, style: AppText.sub),
+                    // 엑셀 장부 가져오기에서 같은 이름을 '다른 사람'으로 가져온 사람 (4-1)
+                    if (p.needsReview) ...[
+                      const SizedBox(width: 6),
+                      TestId('person_needs_review', child: Text('확인 필요',
+                          style: AppText.sub.copyWith(
+                              fontSize: 12, color: AppColors.freeWarn,
+                              fontWeight: FontWeight.w700))),
+                    ],
                   ]),
                   const SizedBox(height: 2),
                   Text(

@@ -7,6 +7,7 @@ import '../models/event.dart';
 import '../models/gift_record.dart';
 import '../models/person.dart';
 import '../models/reception.dart';
+import '../services/excel_import_service.dart';
 import '../services/format.dart';
 import '../services/reception_import.dart';
 import 'database_helper.dart';
@@ -502,6 +503,121 @@ class Repository {
     });
   }
 
+  // ───────────────────────── 엑셀 장부 가져오기 (4-1) ─────────────────────────
+
+  /// 같은 가져오기 키로 이미 가져온 내 행사 (없으면 null). 가져온 시각을 함께 돌려준다.
+  Future<({Event event, DateTime? importedAt})?> findImportedEvent(
+      String importKey) async {
+    final db = await _db;
+    final rows = await db.query('events',
+        where: 'import_key = ?', whereArgs: [importKey], limit: 1);
+    if (rows.isEmpty) return null;
+    return (
+      event: Event.fromMap(rows.first),
+      importedAt: DateTime.tryParse(rows.first['import_at'] as String? ?? ''),
+    );
+  }
+
+  /// 이름이 같은 사람들 (같은 이름 확인 화면). 이름 → 그 이름의 사람 요약들
+  Future<Map<String, List<PersonSummary>>> peopleNamed(Set<String> names) async {
+    if (names.isEmpty) return const {};
+    final all = await peopleSummaries();
+    final out = <String, List<PersonSummary>>{};
+    for (final p in all) {
+      if (names.contains(p.person.name)) (out[p.person.name] ??= []).add(p);
+    }
+    return out;
+  }
+
+  /// 엑셀 장부를 내 행사로 한 번에 저장한다(중간에 실패하면 모두 취소).
+  /// [linkTo]: 손님 이름 → 연결할 기존 사람 id. 없는 이름은 새 사람으로 만든다.
+  /// [reviewNames]: 같은 이름이 있지만 '다른 사람'으로 고른 이름(새 사람 + 확인 필요 표시).
+  /// [maxMyEvents] · [maxPeople]이 있으면(무료) 같은 트랜잭션 안에서 다시 세어,
+  /// 넘으면 저장하지 않고 [MyEventLimitReached] / [PeopleLimitReached].
+  Future<({int eventId, int added, int linked})> importLedger(
+    ImportedLedger ledger, {
+    required String title,
+    Map<String, int> linkTo = const {},
+    Set<String> reviewNames = const {},
+    int? maxMyEvents,
+    int? maxPeople,
+    DateTime? now,
+  }) async {
+    final db = await _db;
+    return db.transaction((txn) async {
+      if (maxMyEvents != null) await _ensureMyEventRoom(txn, maxMyEvents);
+      final newNames = [
+        for (final n in ledger.distinctNames)
+          if (!linkTo.containsKey(n)) n,
+      ];
+      if (maxPeople != null) {
+        final count = Sqflite.firstIntValue(
+                await txn.rawQuery('SELECT COUNT(*) FROM people')) ??
+            0;
+        if (count + newNames.length > maxPeople) throw const PeopleLimitReached();
+      }
+      final at = now ?? DateTime.now();
+      final sides = ledger.sides.isEmpty
+          ? const [ReceptionDefaults.noSide]
+          : ledger.sides;
+      final eventId = await txn.insert('events', {
+        ...Event(
+          type: ledger.type,
+          title: title,
+          date: ledger.date,
+          isMine: true,
+          place: ledger.place.isEmpty ? null : ledger.place,
+          memo: ledger.memo.isEmpty ? null : ledger.memo,
+          reminderDays: null,
+          receiveSides: sides,
+          mealTicketEnabled: ledger.mealTicketEnabled,
+          defaultMealTickets: 1,
+          methodEnabled: ledger.methodEnabled,
+        ).toMap()
+          ..remove('id'),
+        'import_key': ledger.importKeyFor(title),
+        'import_at': at.toIso8601String(),
+      });
+      final ids = <String, int>{...linkTo};
+      for (final name in newNames) {
+        ids[name] = await txn.insert(
+            'people',
+            Person(
+              name: name,
+              createdAt: at,
+              needsReview: reviewNames.contains(name),
+            ).toMap()
+              ..remove('id'));
+      }
+      for (final g in ledger.guests) {
+        final hasSide = g.side.isNotEmpty && g.side != ReceptionDefaults.noSide;
+        await txn.insert('records', {
+          'person_id': ids[g.name],
+          'event_id': eventId,
+          'direction': Direction.received,
+          'amount': g.amount,
+          'method': g.method.isEmpty ? ReceptionDefaults.cash : g.method,
+          'date': toDbDate(ledger.date),
+          'memo': g.memo.isEmpty ? null : g.memo,
+          'side': hasSide ? g.side : null,
+          'meal_tickets': g.mealTickets,
+        });
+      }
+      return (
+        eventId: eventId,
+        added: newNames.length,
+        linked: ledger.distinctNames.length - newNames.length,
+      );
+    });
+  }
+
+  /// 사람 상세 [확인했어요]: '확인 필요' 표시를 끈다
+  Future<void> clearPersonReview(int personId) async {
+    final db = await _db;
+    await db.update('people', {'needs_review': 0},
+        where: 'id = ?', whereArgs: [personId]);
+  }
+
   // ───────────────────────── 받은 장부 가져오기 ─────────────────────────
 
   /// [maxPeople]은 전체 사람 수 한도. null이면 제한 없음.
@@ -732,6 +848,11 @@ class Repository {
       ..add(DateTime.now().year);
     return years.toList()..sort();
   }
+}
+
+/// 저장 순간 사람 한도에 걸렸을 때 (무료 · 엑셀 장부 가져오기). 저장은 하지 않았다.
+class PeopleLimitReached implements Exception {
+  const PeopleLimitReached();
 }
 
 /// 저장 순간 내 행사 한도에 걸렸을 때 (무료 · 내 행사가 이미 있음). 저장은 하지 않았다.

@@ -272,6 +272,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           value: pro.isPro,
           onChanged: (v) => ref.read(proProvider.notifier).setDevOverride(v),
         )),
+        // 엑셀 장부 가져오기(4-1): v1은 숨김(kShowExcelImport = false). 이 스위치로만 입구를 켜서 확인
+        TestId('test_excel_import', child: SwitchListTile(
+          secondary: const Icon(Icons.upload_file_outlined, size: 24),
+          title: const Text('엑셀 가져오기 보이기', style: AppText.listName),
+          subtitle: const Text('행사 탭에 \'가져오기\' · 빈 화면 안내가 보여요 (출시 버전은 꺼짐)'),
+          value: ref.watch(showExcelImportProvider),
+          onChanged: (v) =>
+              ref.read(showExcelImportProvider.notifier).setDevOverride(v),
+        )),
         TestId('test_dummy_data', child: SwitchListTile(
           secondary: const Icon(Icons.groups_outlined, size: 24),
           title: const Text('더미데이터 추가', style: AppText.listName),

@@ -11,6 +11,8 @@ import 'package:gyeongjosa/models/gift_record.dart';
 import 'package:gyeongjosa/models/person.dart';
 import 'package:gyeongjosa/models/reception.dart';
 import 'package:gyeongjosa/screens/event_detail_screen.dart';
+import 'package:gyeongjosa/services/excel_import_service.dart';
+import 'package:gyeongjosa/screens/excel_import_screen.dart';
 import 'package:gyeongjosa/screens/my_events_screen.dart';
 import 'package:gyeongjosa/screens/paywall_screen.dart';
 import 'package:gyeongjosa/screens/pick_event_screen.dart';
@@ -92,6 +94,10 @@ class _FakeRepository extends Repository {
   @override
   Future<int> countMyEvents() async => myEventCount;
 
+  @override
+  Future<Map<String, List<PersonSummary>>> peopleNamed(Set<String> names) async =>
+      const {};
+
   /// 저장 순간 안전장치를 흉내 낸다: 한도가 있으면 넘을 때 [MyEventLimitReached]
   final insertedEvents = <Event>[];
   @override
@@ -140,7 +146,8 @@ void main() {
       {int people = 48,
       bool pro = false,
       Event? event,
-      int myEvents = 0}) async {
+      int myEvents = 0,
+      Map<String, Object> extraPrefs = const {}}) async {
     tester.view.physicalSize = const Size(411 * 2, 914 * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -149,6 +156,7 @@ void main() {
       'flutter.${PrefKeys.devProOverride}': pro,
       'flutter.coach_seen_receiveMoney': true,
       'flutter.coach_seen_eventDetail': true,
+      for (final e in extraPrefs.entries) 'flutter.${e.key}': e.value,
     });
     final prefs = await SharedPreferences.getInstance();
     final repo = _FakeRepository(people,
@@ -624,6 +632,82 @@ void main() {
     testWidgets('프로면 보이지 않는다', (tester) async {
       await open(tester, const ReceptionFormScreen(whose: true), myEvents: 0, pro: true);
       expect(find.text(notice), findsNothing);
+    });
+  });
+
+  group('추가 AH(4-1): 엑셀 장부 가져오기는 v1에서 숨김', () {
+    testWidgets('스위치를 끄면(기본) 행사 탭 어디에도 가져오기 입구가 없다', (tester) async {
+      await open(tester, const MyEventsScreen(), myEvents: 1);
+      expect(find.text('가져오기'), findsNothing);
+      expect(find.text('엑셀 장부 가져오기'), findsNothing);
+    });
+
+    testWidgets('테스트 메뉴 스위치를 켜면 \'가져오기 · + 추가\', 누르면 안내 화면', (tester) async {
+      await open(tester, const MyEventsScreen(),
+          myEvents: 1, extraPrefs: {PrefKeys.devExcelImport: true});
+      expect(find.text('가져오기'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('가져오기')).dx,
+          lessThan(tester.getTopLeft(find.text('+ 추가').first).dx));
+      await tester.tap(find.text('가져오기'));
+      await tester.pumpAndSettle();
+      expect(find.text('엑셀 장부 가져오기'), findsOneWidget);
+      expect(find.text('파일 고르기'), findsOneWidget);
+      expect(find.textContaining('카톡 파일은 보관 기간이 지나면'), findsOneWidget);
+    });
+
+    testWidgets('빈 화면: 스위치를 켜면 안내 + \'엑셀 장부 가져오기\'', (tester) async {
+      final repo = await open(tester, const MyEventsScreen(),
+          myEvents: 0, extraPrefs: {PrefKeys.devExcelImport: true});
+      repo.event = null;
+      ProviderScope.containerOf(tester.element(find.byType(MyEventsScreen)))
+          .read(dbVersionProvider.notifier)
+          .bump();
+      await tester.pumpAndSettle();
+      expect(find.text('아직 행사가 없어요.'), findsOneWidget);
+      expect(find.text('가족 · 친구가 적어 준 장부 엑셀이 있나요?'), findsOneWidget);
+      expect(find.text('엑셀 장부 가져오기'), findsOneWidget);
+    });
+
+    testWidgets('미리보기(무료 · 사람 48명): 한도 안내 + [프로로 n명 모두 가져오기] → 결제 화면, 닫으면 그대로', (tester) async {
+      final ledger = ImportedLedger(
+        fileName: '경조사장부_누나 결혼식_20261226.xlsx',
+        title: '누나 결혼식',
+        type: '결혼',
+        date: DateTime(2026, 12, 26),
+        operatorName: '송희강',
+        sides: const ['신랑측'],
+        guests: [
+          for (var i = 0; i < 5; i++)
+            ImportedGuest(name: '새손님$i', amount: 50000, side: '신랑측'),
+        ],
+      );
+      await open(tester, ExcelImportPreviewScreen(ledger: ledger), people: 48, myEvents: 0);
+      expect(find.text('5명 · 250,000원'), findsOneWidget);
+      expect(find.text('외 2명'), findsOneWidget);
+      expect(find.text("'내 행사'로 저장되고 손님이 사람 탭에 들어가요."), findsOneWidget);
+      expect(find.text('무료는 사람 50명까지라 지금 2명만 더 넣을 수 있어요'), findsOneWidget);
+      expect(find.text('가져오기'), findsNothing);
+      await tester.ensureVisible(find.text('프로로 5명 모두 가져오기'));
+      await tester.tap(find.text('프로로 5명 모두 가져오기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PaywallScreen), findsOneWidget);
+      await tester.tap(find.text('나중에 할게요'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ExcelImportPreviewScreen), findsOneWidget);
+      expect(find.text('누나 결혼식'), findsOneWidget);
+    });
+
+    testWidgets('미리보기(무료 · 내 행사 1개): "무료는 내 행사 1개까지예요"', (tester) async {
+      final ledger = ImportedLedger(
+        fileName: 'a.xlsx',
+        title: '누나 결혼식',
+        type: '결혼',
+        date: DateTime(2026, 12, 26),
+        guests: const [ImportedGuest(name: '새손님', amount: 50000)],
+      );
+      await open(tester, ExcelImportPreviewScreen(ledger: ledger), people: 0, myEvents: 1);
+      expect(find.text('무료는 내 행사 1개까지예요'), findsOneWidget);
+      expect(find.text('프로로 1명 모두 가져오기'), findsOneWidget);
     });
   });
 }

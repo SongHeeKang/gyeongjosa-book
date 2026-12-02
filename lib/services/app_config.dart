@@ -18,7 +18,7 @@ const kSupportEmail = 'appmihk87@gmail.com';
 
 /// 개인정보처리방침 (노션 공개 페이지, 설정에서 외부 브라우저로 연다)
 const kPrivacyPolicyUrl =
-    'https://heekangsong.notion.site/42a50fee523c80f3b7b7da93a0ef916e?pvs=73';
+    'https://appmihk.notion.site/42a973f849fc8032b49ad9ae1e1270d8?pvs=73';
 
 /// 출시 전에 직접 채워 넣어야 하는 값들.
 class AppConfig {

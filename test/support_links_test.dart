@@ -22,7 +22,7 @@ void main() {
 
   test('개인정보처리방침 주소', () {
     expect(kPrivacyPolicyUrl,
-        'https://heekangsong.notion.site/42a50fee523c80f3b7b7da93a0ef916e?pvs=73');
+        'https://appmihk.notion.site/42a973f849fc8032b49ad9ae1e1270d8?pvs=73');
     expect(SupportLinks.noMailMessage, '메일 앱이 없어요. 주소를 복사했어요: appmihk87@gmail.com');
   });
 }

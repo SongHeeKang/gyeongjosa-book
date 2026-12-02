@@ -5,4 +5,4 @@
 - 실행: `flutter run`
 - 검사: `flutter analyze` · `flutter test`
 - 프로젝트 규칙: [CLAUDE.md](CLAUDE.md)
-- 결제 테스트 설정: [docs/PLAY_CONSOLE_결제설정.md](docs/PLAY_CONSOLE_결제설정.md)
+- Google Play 등록 · 결제 테스트 안내: [docs/PLAY_STORE_등록안내.md](docs/PLAY_STORE_등록안내.md)

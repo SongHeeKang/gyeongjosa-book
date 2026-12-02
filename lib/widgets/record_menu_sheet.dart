@@ -11,12 +11,13 @@ import 'common.dart';
 import 'person_picker_sheet.dart';
 import 'screen_coach.dart';
 
-enum _RecordAction { sent, schedule, received }
+enum _RecordAction { sent, schedule, received, help }
 
-/// 기록하기 메뉴: 연필 버튼 위로 카드 3개가 펼쳐지고, 고르면 해당 화면으로 간다.
+/// 기록하기 메뉴: 연필 버튼 위로 카드 4개가 펼쳐지고, 고르면 해당 화면으로 간다.
+/// 맨 아래 '도움말'은 메뉴를 닫고 연필 버튼을 누른 탭의 도움말([helpScreen])을 바로 보여준다.
 /// [onClosed]는 메뉴가 닫힐 때(화면 이동 전에) 불린다.
 Future<void> showRecordMenu(BuildContext context, WidgetRef ref,
-    {VoidCallback? onClosed}) async {
+    {required CoachScreen helpScreen, VoidCallback? onClosed}) async {
   final buttonRect = CoachTarget.rectOf(CoachSpot.recordButton);
   final action = await Navigator.of(context, rootNavigator: true)
       .push(PageRouteBuilder<_RecordAction>(
@@ -40,6 +41,9 @@ Future<void> showRecordMenu(BuildContext context, WidgetRef ref,
     case _RecordAction.received:
       // 받은 돈 적기: '어느 행사에 적을까요?' (행사가 없으면 바로 행사 만들기)
       await openReceiveMoney(context, ref);
+    case _RecordAction.help:
+      // 처음 볼 때와 같은 화면별 도움말 (본 적이 있어도 다시)
+      await showCoach(context, helpScreen);
   }
 }
 
@@ -92,6 +96,15 @@ class _RecordMenuState extends ConsumerState<_RecordMenu> {
       '결혼식 · 돌잔치 손님 명단을 적어요',
       AppColors.menuReceive,
       AppColors.menuReceiveSoft,
+    ),
+    (
+      _RecordAction.help,
+      CoachSpot.menuHelp,
+      Icons.question_mark_rounded,
+      '도움말',
+      '이 화면 사용법을 봐요',
+      AppColors.menuHelp,
+      AppColors.menuHelpSoft,
     ),
   ];
 
@@ -146,6 +159,7 @@ class _RecordMenuState extends ConsumerState<_RecordMenu> {
       _RecordAction.sent => 'menu_sent',
       _RecordAction.schedule => 'menu_schedule',
       _RecordAction.received => 'menu_received',
+      _RecordAction.help => 'menu_help',
     };
     return TestId(testId, child: CoachTarget(
       spot: spot,

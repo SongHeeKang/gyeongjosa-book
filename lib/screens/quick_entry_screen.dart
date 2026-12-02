@@ -252,9 +252,6 @@ class _QuickEntryScreenState extends ConsumerState<QuickEntryScreen> {
       appBar: AppBar(
         title: const Text('빠른 연속 입력'),
         actions: [
-          HelpButton(
-              screen: CoachScreen.quickEntry,
-              onClosed: _nameFocus.requestFocus),
           TestId('btn_done', child: TextButton(
               onPressed: () => Navigator.pop(context), child: const Text('완료'))),
         ],

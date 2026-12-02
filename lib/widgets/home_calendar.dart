@@ -13,6 +13,7 @@ import 'capped_scroll_list.dart';
 import 'coach_mark.dart';
 import 'collapsible_section.dart';
 import 'common.dart';
+import 'month_jump_sheet.dart';
 import 'test_id.dart';
 
 /// 홈 '일정' 섹션 (추가 AC): 달력(주간 띠 ↔ 월 달력) + 다가오는 일정.
@@ -115,6 +116,57 @@ class _HomeScheduleSectionState extends ConsumerState<HomeScheduleSection> {
     ref.read(homeCalendarMonthProvider.notifier).toggle();
   }
 
+  /// 제목('2026년 11월' · '11월 4주')을 누르면 '어느 달로 갈까요?' (12-01).
+  /// 월 달력이면 그달로, 주간이면 그달 1일이 있는 주로(이번 달이면 오늘이 있는 주).
+  /// 날짜를 눌러 열어 둔 목록은 닫고 다가오는 일정으로.
+  Future<void> _openJump(bool month) async {
+    final DateTime shown;
+    if (month) {
+      shown = _monthAt(_monthPage);
+    } else {
+      final week = _weekAt(_weekPage);
+      shown = _weekPage == _basePage
+          ? DateTime.now()
+          : DateTime(week.year, week.month, week.day + 3);
+    }
+    final target = await showMonthJumpSheet(context, shown);
+    if (target == null || !mounted) return;
+    setState(() {
+      _selected = null;
+      if (month) {
+        _monthPage = _monthPageOf(target);
+        _jump(_monthController, _monthPage);
+      } else {
+        final thisMonth = target.year == _thisMonth.year &&
+            target.month == _thisMonth.month;
+        _weekPage = _weekPageOf(thisMonth ? DateTime.now() : target);
+        _jump(_weekController, _weekPage);
+      }
+    });
+  }
+
+  static void _jump(PageController? controller, int page) {
+    if (controller != null && controller.hasClients) controller.jumpToPage(page);
+  }
+
+  /// 누르면 이동 선택창이 열리는 제목 글자 + 작은 ⌄
+  Widget _jumpTitle(String id, String text, TextStyle style, bool month) =>
+      TestId(id, child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _openJump(month),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(text, style: style),
+              Icon(Icons.keyboard_arrow_down,
+                  size: month ? 20 : 18, color: AppColors.textSub),
+            ],
+          ),
+        ),
+      ));
+
   void _tapDay(DateTime day) => setState(
       () => _selected = _selected != null && _isSameDay(_selected!, day)
           ? null
@@ -167,9 +219,12 @@ class _HomeScheduleSectionState extends ConsumerState<HomeScheduleSection> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 4),
-          child: TestId('home_week_label',
-              child: Text(weekLabel(start), style: AppText.sub)),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _jumpTitle(
+                'home_week_label', weekLabel(start), AppText.sub, false),
+          ),
         ),
         SizedBox(
           height: 78,
@@ -226,9 +281,8 @@ class _HomeScheduleSectionState extends ConsumerState<HomeScheduleSection> {
                     curve: Curves.easeOut),
                 icon: const Icon(Icons.chevron_left),
               )),
-              TestId('cal_month_title', child: Text(
-                  '${shown.year}년 ${shown.month}월',
-                  style: AppText.sectionTitle)),
+              _jumpTitle('cal_month_title', '${shown.year}년 ${shown.month}월',
+                  AppText.sectionTitle, true),
               TestId('cal_next', child: IconButton(
                 tooltip: '다음 달',
                 onPressed: () => _monthCtrl().nextPage(

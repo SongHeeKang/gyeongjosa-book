@@ -1046,6 +1046,78 @@ void main() {
       expect(prefs.getBool(PrefKeys.homeCalendarMonth), isFalse);
     });
 
+    // 12-01: 달력 제목 > '어느 달로 갈까요?' (연도 입력 · 월 버튼 · 이동)
+    Future<void> jumpTo(WidgetTester tester, String title, String year, int month) async {
+      await tester.tap(find.descendant(
+          of: byTestIdFinder(title), matching: find.byType(InkWell)));
+      await tester.pumpAndSettle();
+      expect(find.text('어느 달로 갈까요?'), findsOneWidget);
+      await tester.enterText(
+          find.descendant(of: byTestIdFinder('month_jump_year'), matching: find.byType(TextField)),
+          year);
+      await tester.pump();
+      await tester.tap(byTestIdFinder('month_jump_m$month'));
+      await tester.pump();
+    }
+
+    testWidgets('달력 제목 > 2024 · 5월 > 이동: 월 달력은 2024년 5월, 주간은 그달 1일이 있는 주', (tester) async {
+      await pump(tester, const HomeScreen());
+      // 주간: 제목 옆 ⌄
+      expect(find.descendant(of: byTestIdFinder('home_week_label'),
+          matching: find.byIcon(Icons.keyboard_arrow_down)), findsOneWidget);
+      await jumpTo(tester, 'home_week_label', '2024', 5);
+      await tester.tap(find.text('2024년 5월로 이동'));
+      await tester.pumpAndSettle();
+      expect(find.text('어느 달로 갈까요?'), findsNothing);
+      // 2024-05-01(수)이 있는 주: 4/28 ~ 5/4 → '5월 1주'
+      expect(find.descendant(of: byTestIdFinder('home_week_label'),
+          matching: find.text('5월 1주')), findsOneWidget);
+      // 월 달력으로 펴면 그달
+      await tester.tap(find.text('월 달력'));
+      await tester.pumpAndSettle();
+      expect(find.text('2024년 5월'), findsOneWidget);
+
+      // 월 달력: 지금 보고 있는 연도 · 달이 채워진 채 열린다
+      await tester.tap(find.descendant(
+          of: byTestIdFinder('cal_month_title'), matching: find.byType(InkWell)));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextField, '2024'), findsOneWidget);
+      expect(tester.widget<TestId>(byTestIdFinder('month_jump_m5')).selected, isTrue);
+      // ‹ › 로 1년씩
+      await tester.tap(byTestIdFinder('month_jump_next_year'));
+      await tester.pump();
+      expect(find.text('2025년 5월로 이동'), findsOneWidget);
+      await tester.tap(byTestIdFinder('month_jump_m12'));
+      await tester.pump();
+      await tester.tap(find.text('2025년 12월로 이동'));
+      await tester.pumpAndSettle();
+      expect(find.text('2025년 12월'), findsOneWidget);
+    });
+
+    testWidgets('1949 · 2101 · 빈칸이면 오류 문구와 회색 이동 버튼, X로 닫으면 그대로', (tester) async {
+      await pump(tester, const HomeScreen());
+      await tester.tap(find.text('월 달력'));
+      await tester.pumpAndSettle();
+      final now = DateTime.now();
+      for (final y in ['1949', '2101', '']) {
+        await jumpTo(tester, 'cal_month_title', y, 3);
+        expect(find.text('1950~2100 사이로 적어 주세요'), findsOneWidget, reason: y);
+        final button = tester.widget<FilledButton>(find.descendant(
+            of: byTestIdFinder('btn_month_jump'), matching: find.byType(FilledButton)));
+        expect(button.onPressed, isNull, reason: y);
+        await tester.tap(byTestIdFinder('month_jump_close'));
+        await tester.pumpAndSettle();
+        expect(find.text('어느 달로 갈까요?'), findsNothing);
+        expect(find.text('${now.year}년 ${now.month}월'), findsOneWidget);
+      }
+      // 1950 · 2100은 이동할 수 있다
+      await jumpTo(tester, 'cal_month_title', '1950', 1);
+      expect(find.text('1950~2100 사이로 적어 주세요'), findsNothing);
+      await tester.tap(find.text('1950년 1월로 이동'));
+      await tester.pumpAndSettle();
+      expect(find.text('1950년 1월'), findsOneWidget);
+    });
+
     // 추가 Y: 홈 섹션 접기 · 펼치기
     Finder byTestId(String id) =>
         find.byWidgetPredicate((w) => w is TestId && w.id == id);
@@ -1698,7 +1770,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('무료: 헤더는 사람 + ? + 설정만, \'전체 1명 · 무료 50명까지\' + 막대', (tester) async {
+    testWidgets('무료: 헤더는 사람 + 설정만, \'전체 1명 · 무료 50명까지\' + 막대', (tester) async {
       await pumpPeople(tester, pro: false);
       expect(find.text('1 / 50명'), findsNothing);
       expect(find.text('사람 추가'), findsNothing);

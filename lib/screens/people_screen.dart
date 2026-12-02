@@ -14,7 +14,6 @@ import '../widgets/free_people_warning.dart';
 import '../widgets/common.dart';
 import '../widgets/person_form_sheet.dart';
 import '../widgets/coach_mark.dart';
-import '../widgets/screen_coach.dart';
 import '../widgets/settings_button.dart';
 import 'person_detail_screen.dart';
 
@@ -143,7 +142,6 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       appBar: AppBar(
         title: const Text('사람'),
         actions: [
-          const HelpButton(screen: CoachScreen.people),
           const SettingsButton(),
           SettingsButton.trailingGap,
         ],

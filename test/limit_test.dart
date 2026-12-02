@@ -529,7 +529,7 @@ void main() {
       // v1: 행사 탭에는 공유 · 다운로드 아이콘이 없다 (행사 상세에서 그 행사 하나만)
       expect(find.byTooltip('공유하기'), findsNothing);
       expect(find.byTooltip('폰에 저장'), findsNothing);
-      expect(find.byTooltip('도움말'), findsOneWidget);
+      expect(find.byTooltip('도움말'), findsNothing); // 12-01: (?) 없음
       expect(find.byTooltip('설정'), findsOneWidget);
     });
 

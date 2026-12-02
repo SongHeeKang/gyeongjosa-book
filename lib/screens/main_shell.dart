@@ -139,7 +139,8 @@ class _MainShellState extends ConsumerState<MainShell> {
                       child: RecordFab(
                       onPressed: () {
                         setState(() => _menuOpen = true);
-                        showRecordMenu(context, ref, onClosed: () {
+                        showRecordMenu(context, ref,
+                            helpScreen: _tabCoach[_index], onClosed: () {
                           if (mounted) setState(() => _menuOpen = false);
                         });
                       },

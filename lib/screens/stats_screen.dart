@@ -11,7 +11,6 @@ import '../widgets/coach_mark.dart';
 import '../widgets/grouped_bar_chart.dart';
 import '../widgets/common.dart';
 import '../widgets/pro_gate.dart';
-import '../widgets/screen_coach.dart';
 import '../widgets/settings_button.dart';
 
 
@@ -36,7 +35,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       appBar: AppBar(
         title: const Text('통계'),
         actions: const [
-          HelpButton(screen: CoachScreen.stats),
           SettingsButton(),
           SettingsButton.trailingGap,
         ],

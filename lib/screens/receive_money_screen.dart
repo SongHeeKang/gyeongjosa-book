@@ -313,7 +313,6 @@ class _ReceiveMoneyScreenState extends ConsumerState<ReceiveMoneyScreen> {
       onSide: _selectSide,
       onToggleMeals: () => _toggleMeals(s),
       onSettings: _target is MyEventTarget ? _openSettings : null,
-      onHelpClosed: _nameFocus.requestFocus,
     );
 
     // 저장 전에도 도움말이 가리킬 수 있게 비어 있으면 한 줄 자리를 잡아 둔다.
@@ -503,7 +502,7 @@ class _Place extends StatelessWidget {
   }
 }
 
-/// 현황 줄의 버튼들: 식권 켜기/끄기, 구분 ▾(한 줄 현황에서만), 행사 설정(내 행사), 도움말
+/// 현황 줄의 버튼들: 식권 켜기/끄기, 구분 ▾(한 줄 현황에서만), 행사 설정(내 행사)
 class _StatusControls {
   const _StatusControls({
     required this.snapshot,
@@ -511,14 +510,12 @@ class _StatusControls {
     required this.onSide,
     required this.onToggleMeals,
     required this.onSettings,
-    required this.onHelpClosed,
   });
   final ReceiveSnapshot snapshot;
   final String side;
   final ValueChanged<String> onSide;
   final VoidCallback onToggleMeals;
   final VoidCallback? onSettings;
-  final VoidCallback onHelpClosed;
 
   List<Widget> build({required bool withSideMenu}) {
     final sides = snapshot.sides;
@@ -559,8 +556,6 @@ class _StatusControls {
                 onPressed: open,
               )),
         ),
-      HelpButton(
-          screen: CoachScreen.receiveMoney, size: 20, onClosed: onHelpClosed),
     ];
   }
 }

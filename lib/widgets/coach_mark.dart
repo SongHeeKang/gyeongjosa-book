@@ -9,17 +9,18 @@ import '../widgets/test_id.dart';
 enum CoachSpot {
   recordButton,
   homePending,
-  homeHelp,
   homeExcel,
   homeCollapse,
   menuSent,
   menuSchedule,
   menuReceive,
+  menuHelp,
   menuClose,
   peopleSearch,
   peopleCard,
   myEventsCreate,
   myEventsFirst,
+  myEventsEmpty,
   eventReceive,
   eventImport,
   eventSend,
@@ -221,13 +222,13 @@ List<Rect> layoutCoachLabels({
 
 /// 화면을 어둡게 하고 [marks]의 자리만 뚫어 설명을 보여준다. 아무 데나 누르면 닫힌다.
 Future<void> showCoachOverlay(BuildContext context, List<CoachMark> marks,
-    {CoachReveal? reveal}) async {
+    {CoachReveal? reveal, String hint = ''}) async {
   coachOpen.value = true;
   await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
     opaque: false,
     transitionDuration: const Duration(milliseconds: 180),
     reverseTransitionDuration: const Duration(milliseconds: 120),
-    pageBuilder: (_, _, _) => _CoachOverlay(marks: marks, reveal: reveal),
+    pageBuilder: (_, _, _) => _CoachOverlay(marks: marks, reveal: reveal, hint: hint),
     transitionsBuilder: (_, animation, _, child) =>
         FadeTransition(opacity: animation, child: child),
   ));
@@ -235,9 +236,12 @@ Future<void> showCoachOverlay(BuildContext context, List<CoachMark> marks,
 }
 
 class _CoachOverlay extends StatefulWidget {
-  const _CoachOverlay({required this.marks, this.reveal});
+  const _CoachOverlay({required this.marks, this.reveal, this.hint = ''});
   final List<CoachMark> marks;
   final CoachReveal? reveal;
+
+  /// '알겠어요' 위 안내 (어디서 다시 볼 수 있는지)
+  final String hint;
 
   @override
   State<_CoachOverlay> createState() => _CoachOverlayState();
@@ -250,7 +254,7 @@ class _CoachOverlayState extends State<_CoachOverlay> {
   static const _buttonWidth = 120.0;
   static const _buttonHeight = 40.0;
   static const _footerHeight = 66.0; // 작은 안내문 + 간격 + 버튼
-  static const _footerWidth = 230.0;
+  static const _footerWidth = 280.0;
   static const _footerRoom = 160.0; // 옮길 때 위아래 설명을 위해 남길 높이
   static const _labelPadding = 8.0;
 
@@ -416,8 +420,11 @@ class _CoachOverlayState extends State<_CoachOverlay> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('오른쪽 위 ? 버튼으로 다시 볼 수 있어요',
-                      style: AppText.coachSmall, maxLines: 1),
+                  Text(widget.hint,
+                      style: AppText.coachSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.visible,
+                      softWrap: false),
                   const SizedBox(height: 8),
                   SizedBox(
                     width: _buttonWidth,

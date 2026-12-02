@@ -9,7 +9,6 @@ import '../theme/app_theme.dart';
 import '../widgets/test_id.dart';
 import '../widgets/common.dart';
 import '../widgets/coach_mark.dart';
-import '../widgets/screen_coach.dart';
 import '../widgets/settings_button.dart';
 import 'event_detail_screen.dart';
 import 'reception_summary_screen.dart';
@@ -26,7 +25,9 @@ class MyEventsScreen extends ConsumerWidget {
   Widget _empty(BuildContext context, {required bool showImport}) => ListView(
         padding: const EdgeInsets.only(top: AppSpacing.section),
         children: [
-          TestId('events_empty', child: EmptyView(
+          TestId('events_empty', child: CoachTarget(
+            spot: CoachSpot.myEventsEmpty,
+            child: EmptyView(
             icon: Icons.event_available,
             message: '아직 행사가 없어요.',
             detail: '연필 버튼 > 행사 장부 작성에서 만들어요',
@@ -42,7 +43,7 @@ class MyEventsScreen extends ConsumerWidget {
                     ],
                   )
                 : null,
-          )),
+          ))),
           fabBottomSpace,
         ],
       );
@@ -99,9 +100,8 @@ class MyEventsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('행사'),
-        // 행사 탭은 (?) · 설정만. 공유 · 다운로드는 행사 상세에서 그 행사 하나만 (v1)
+        // 행사 탭은 설정만. 공유 · 다운로드는 행사 상세에서 그 행사 하나만 (v1)
         actions: [
-          const HelpButton(screen: CoachScreen.myEvents),
           const SettingsButton(),
           SettingsButton.trailingGap,
         ],

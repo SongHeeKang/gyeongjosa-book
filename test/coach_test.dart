@@ -248,7 +248,8 @@ void main() {
     }
   }
 
-  const homeText = '모든 기록은 여기서 시작해요';
+  const homeText = '모든 기록과 도움말은 여기서 시작해요';
+  const tabHint = '연필 버튼 > 도움말에서 다시 볼 수 있어요';
 
   group('자동 도움말', () {
     testWidgets('처음 들어가면 뜨고, 아무 데나 누르면 닫히며, 다시 뜨지 않는다', (tester) async {
@@ -256,9 +257,11 @@ void main() {
       await settle(tester);
       expect(find.text(homeText), findsOneWidget);
       expect(find.text('알겠어요'), findsOneWidget);
-      expect(find.text('오른쪽 위 ? 버튼으로 다시 볼 수 있어요'), findsOneWidget);
+      expect(find.text(tabHint), findsOneWidget);
+      // 12-01: 상단 (?) 아이콘은 없다
+      expect(find.byIcon(Icons.help_outline), findsNothing);
       // 안내문이 버튼 위에, 둘 다 하단 탭보다 위에
-      final hint = tester.getRect(find.text('오른쪽 위 ? 버튼으로 다시 볼 수 있어요'));
+      final hint = tester.getRect(find.text(tabHint));
       final ok = tester.getRect(find.text('알겠어요'));
       final nav = tester.getRect(find.byType(AppBottomNav));
       expect(hint.bottom, lessThanOrEqualTo(ok.top));
@@ -292,18 +295,50 @@ void main() {
       expect(find.text(homeText), findsNothing);
     });
 
-    testWidgets('? 버튼으로 언제든 다시 본다. 없는 자리는 건너뛴다', (tester) async {
+    Future<void> openHelpFromMenu(WidgetTester tester) async {
+      await tester.tap(find.byTooltip('기록하기'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('도움말'));
+      await settle(tester);
+    }
+
+    testWidgets('연필 버튼 > 도움말로 언제든 다시 본다. 없는 자리는 건너뛴다', (tester) async {
       await pump(tester, const MainShell(), prefsValues: {
         'coach_seen_home': true,
+        'coach_seen_recordMenu': true,
       });
       await settle(tester);
       expect(find.text(homeText), findsNothing);
-      await tester.tap(find.byTooltip('도움말').first);
-      await settle(tester);
+      await openHelpFromMenu(tester);
+      expect(find.text('보냈어요'), findsNothing); // 메뉴는 닫힘
       expect(find.text(homeText), findsOneWidget);
       expect(find.text('공유 · 다운로드: 엑셀이나 텍스트로 보내거나 폰에 저장해요'), findsOneWidget);
       // '얼마 내셨어요?'가 없는 상태
       expect(find.text('다녀온 행사는 금액만 누르면 기록돼요'), findsNothing);
+    });
+
+    testWidgets('연필 버튼 > 도움말은 연필을 누른 탭(사람 · 행사 · 통계 · 홈)의 도움말', (tester) async {
+      await pump(tester, const MainShell(), prefsValues: {
+        for (final s in CoachScreen.values) 'coach_seen_${s.name}': true,
+      });
+      await settle(tester);
+      for (final (tab, text) in [
+        ('사람', '이름으로 찾아요'),
+        // 행사가 없으면 빈 화면을 가리킨다 (행사가 있으면 + 추가 · 첫 행사)
+        ('행사', '만든 행사가 여기에 모여요. 누르면 받은 명단이 나와요'),
+        ('통계', '연도를 바꿔 봐요'),
+        ('홈', homeText),
+      ]) {
+        await tester.tap(find.descendant(
+            of: find.byType(AppBottomNav), matching: find.text(tab)));
+        await settle(tester);
+        expect(find.text(text), findsNothing, reason: tab);
+        await openHelpFromMenu(tester);
+        expect(find.text(text), findsOneWidget, reason: tab);
+        expect(find.text(tabHint), findsOneWidget, reason: tab);
+        await tester.tap(find.text('알겠어요'));
+        await settle(tester);
+      }
     });
 
     testWidgets('처음부터 다시 보기를 누르면 다시 자동으로 뜬다', (tester) async {
@@ -340,7 +375,7 @@ void main() {
       expect(name.focusNode!.hasFocus, isTrue);
     });
 
-    testWidgets('이미 저장한 항목이 있으면 자동으로 뜨지 않고, ?로는 볼 수 있다', (tester) async {
+    testWidgets('이미 저장한 항목이 있으면 자동으로 뜨지 않는다 (상단 ? 아이콘은 없음)', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.625;
       addTearDown(tester.view.reset);
@@ -368,9 +403,13 @@ void main() {
       await tester.pump();
       await settle(tester);
       expect(find.text(text), findsNothing);
-      await tester.tap(find.byTooltip('도움말'));
+      expect(find.byTooltip('도움말'), findsNothing);
+    });
+
+    testWidgets('상세 · 입력 화면 도움말의 안내는 설정 > 사용 방법', (tester) async {
+      await pump(tester, ReceiveMoneyScreen(target: ReceptionTarget('r1')));
       await settle(tester);
-      expect(find.text(text), findsOneWidget);
+      expect(find.text('설정 > 사용 방법에서 다시 볼 수 있어요'), findsOneWidget);
     });
   });
 
@@ -385,7 +424,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('카드가 위에서부터 3개 쌓이고, 같은 크기 · 같은 자리에서 아이콘만 X로 바뀐다',
+    testWidgets('카드가 위에서부터 4개(맨 아래 도움말) 쌓이고, 같은 크기 · 같은 자리에서 아이콘만 X로 바뀐다',
         (tester) async {
       await pump(tester, const MainShell(),
           prefsValues: {'coach_seen_home': true, 'coach_seen_recordMenu': true});
@@ -397,11 +436,13 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final tops = [
-        for (final t in ['보냈어요', '일정 추가', '행사 장부 작성'])
+        for (final t in ['보냈어요', '일정 추가', '행사 장부 작성', '도움말'])
           tester.getTopLeft(find.text(t)).dy,
       ];
       expect(tops, orderedEquals([...tops]..sort()));
       expect(find.text('결혼식 · 돌잔치 손님 명단을 적어요'), findsOneWidget);
+      expect(find.text('이 화면 사용법을 봐요'), findsOneWidget);
+      expect(find.byIcon(Icons.question_mark_rounded), findsOneWidget);
       expect(find.text('행사장 접수'), findsNothing);
       expect(find.text('받은 명단 직접 입력'), findsNothing);
 
@@ -455,7 +496,7 @@ void main() {
       expect(find.text('내가 낸 축의금·부의금'), findsNothing);
       expect(find.text('닫기'), findsOneWidget);
       final group = CoachScreen.recordMenu.marks.single.rect!;
-      for (final card in ['보냈어요', '행사 장부 작성']) {
+      for (final card in ['보냈어요', '행사 장부 작성', '도움말']) {
         expect(group.contains(tester.getCenter(find.text(card))), isTrue);
       }
       // 설명은 묶음 바로 위에 있다

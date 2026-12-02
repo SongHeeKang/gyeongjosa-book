@@ -2,20 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/settings_service.dart';
-import '../theme/app_theme.dart';
-import '../widgets/test_id.dart';
 import 'coach_mark.dart';
 
 /// 화면별 도움말 내용. [auto]면 그 화면에 처음 들어갈 때 한 번 자동으로 보여준다.
 enum CoachScreen {
-  home('홈', [
-    CoachMark(CoachSpot.recordButton, '모든 기록은 여기서 시작해요'),
+  home(
+      '홈',
+      [
+    CoachMark(CoachSpot.recordButton, '모든 기록과 도움말은 여기서 시작해요'),
     CoachMark(CoachSpot.homePending, '다녀온 행사는 금액만 누르면 기록돼요'),
     // 추가 Y: 홈 섹션 접기 · 펼치기 ('얼마 내셨어요?' 카드가 있으면 4개라 앞 3개만 보인다)
     CoachMark(CoachSpot.homeCollapse, '제목 옆 화살표로 섹션을 접거나 펼 수 있어요'),
-    // 한 화면 설명은 3개까지. '? 버튼' 안내는 도움말 맨 아래에 늘 있으니 공유 · 다운로드 설명으로 바꾼다.
+    // 한 화면 설명은 3개까지 (12-01: (?) 아이콘은 없앴다. 다시 보기는 연필 버튼 > 도움말)
     CoachMark(CoachSpot.homeExcel, '공유 · 다운로드: 엑셀이나 텍스트로 보내거나 폰에 저장해요'),
-  ]),
+      ],
+      fromRecordMenu: true),
   recordMenu(
       '기록하기 메뉴',
       [
@@ -23,21 +24,28 @@ enum CoachScreen {
         CoachMark(
           CoachSpot.menuSent,
           '하고 싶은 일을 골라요\n카드마다 무엇을 하는지 적혀 있어요',
-          also: [CoachSpot.menuSchedule, CoachSpot.menuReceive],
+          also: [CoachSpot.menuSchedule, CoachSpot.menuReceive, CoachSpot.menuHelp],
         ),
       ],
-      reveal: CoachReveal(CoachSpot.menuClose, '닫기')),
-  people('사람', [
+      reveal: CoachReveal(CoachSpot.menuClose, '닫기'),
+      fromRecordMenu: true),
+  people(
+      '사람',
+      [
     CoachMark(CoachSpot.peopleSearch, '이름으로 찾아요'),
     CoachMark(CoachSpot.peopleCard, '주고받은 합계가 한눈에. 누르면 전체 기록'),
-  ]),
+      ],
+      fromRecordMenu: true),
   myEvents(
       '행사',
       [
         CoachMark(CoachSpot.myEventsCreate, '+ 추가를 눌러 행사를 만들고 장부를 작성해요'),
         CoachMark(CoachSpot.myEventsFirst, '누르면 받은 명단이 나와요'),
+        // 행사가 없을 때만 있는 자리 (연필 버튼 > 도움말을 눌러도 빈 화면이면 이것 하나)
+        CoachMark(CoachSpot.myEventsEmpty, '만든 행사가 여기에 모여요. 누르면 받은 명단이 나와요'),
       ],
-      auto: false),
+      auto: false,
+      fromRecordMenu: true),
   eventDetail('내 행사 상세', [
     CoachMark(CoachSpot.eventReceive, '당일 접수대에서도, 끝난 뒤 종이 장부를 옮길 때도 여기서'),
     // 오른쪽 위 [공유] [다운로드] 아이콘 (이 행사 하나)
@@ -45,10 +53,13 @@ enum CoachScreen {
     // 추가 AA
     CoachMark(CoachSpot.eventEdit, '[수정]으로 행사 이름 · 날짜 · 구분을 고쳐요'),
   ]),
-  stats('통계', [
-    CoachMark(CoachSpot.statsPeriod, '연도를 바꿔 봐요'),
-    CoachMark(CoachSpot.statsChart, '보낸 돈과 받은 돈을 비교해요'),
-  ]),
+  stats(
+      '통계',
+      [
+        CoachMark(CoachSpot.statsPeriod, '연도를 바꿔 봐요'),
+        CoachMark(CoachSpot.statsChart, '보낸 돈과 받은 돈을 비교해요'),
+      ],
+      fromRecordMenu: true),
   // 내 행사 · 다른 사람 행사 모두 첫 저장 전에만 자동으로 띄운다 (화면에서 직접 부른다).
   receiveMoney('행사 장부 작성', [
     CoachMark(CoachSpot.receiveAmounts, '이름을 적고 금액을 누르면 바로 저장'),
@@ -60,13 +71,23 @@ enum CoachScreen {
     CoachMark(CoachSpot.quickList, '적은 명단이 쌓여요. 누르면 수정'),
   ]);
 
-  const CoachScreen(this.title, this.marks, {this.auto = true, this.reveal});
+  const CoachScreen(this.title, this.marks,
+      {this.auto = true, this.reveal, this.fromRecordMenu = false});
   final String title;
 
   /// 한 화면에 최대 3개
   final List<CoachMark> marks;
   final bool auto;
   final CoachReveal? reveal;
+
+  /// 연필 버튼 > 도움말로 다시 볼 수 있는 화면(탭 4개 · 기록하기 메뉴).
+  /// 아니면(상세 · 입력 화면) 설정 > 사용 방법에서 다시 본다.
+  final bool fromRecordMenu;
+
+  /// '알겠어요' 위 안내 문구
+  String get againHint => fromRecordMenu
+      ? '연필 버튼 > 도움말에서 다시 볼 수 있어요'
+      : '설정 > 사용 방법에서 다시 볼 수 있어요';
 
   String get _prefKey => 'coach_seen_$name';
 }
@@ -81,7 +102,8 @@ List<CoachMark> _visibleMarks(CoachScreen screen) => [
 Future<bool> showCoach(BuildContext context, CoachScreen screen) async {
   final marks = _visibleMarks(screen);
   if (marks.isEmpty) return false;
-  await showCoachOverlay(context, marks, reveal: screen.reveal);
+  await showCoachOverlay(context, marks,
+      reveal: screen.reveal, hint: screen.againHint);
   return true;
 }
 
@@ -111,39 +133,6 @@ Future<bool> showCoachOnce(
 Future<void> resetCoachMarks(SharedPreferences prefs) async {
   for (final screen in CoachScreen.values) {
     await prefs.remove(screen._prefKey);
-  }
-}
-
-/// 설정 아이콘 왼쪽의 (?) 버튼
-class HelpButton extends StatelessWidget {
-  const HelpButton({super.key, required this.screen, this.onClosed, this.size});
-  final CoachScreen screen;
-
-  /// 도움말을 닫은 뒤 (커서 되돌리기 등)
-  final VoidCallback? onClosed;
-  final double? size;
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeFocus(
-      child: TestId(
-        'btn_help',
-        child: IconButton(
-        tooltip: '도움말',
-        iconSize: size,
-        constraints: size == null
-            ? null
-            : const BoxConstraints(minWidth: 36, minHeight: 44),
-        padding: size == null ? null : EdgeInsets.zero,
-        color: AppColors.icon,
-        icon: const Icon(Icons.help_outline),
-        onPressed: () async {
-          await showCoach(context, screen);
-          onClosed?.call();
-        },
-      ),
-      ),
-    );
   }
 }
 

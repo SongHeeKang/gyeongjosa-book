@@ -61,7 +61,6 @@ class EventDetailScreen extends ConsumerWidget {
                   enabled: main.isNotEmpty,
                   target: () => MyEventExport(ref, event: e, records: main),
                 ),
-              if (e.isMine) const HelpButton(screen: CoachScreen.eventDetail),
               if (!e.isMine)
               TestId('event_menu', child: PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert, color: AppColors.icon),

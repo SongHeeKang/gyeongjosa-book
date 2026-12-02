@@ -15,7 +15,6 @@ import '../widgets/coach_mark.dart';
 import '../widgets/common.dart';
 import '../widgets/pending_amount_section.dart';
 import '../widgets/period_sheet.dart';
-import '../widgets/screen_coach.dart';
 import '../widgets/settings_button.dart';
 import 'all_records_screen.dart';
 import 'all_schedules_screen.dart';
@@ -41,10 +40,6 @@ class HomeScreen extends ConsumerWidget {
             enabled: (home.value?.recordCount ?? 0) > 0,
             target: () =>
                 HistoryExport(ref, count: home.value?.recordCount ?? 0),
-          ),
-          const CoachTarget(
-            spot: CoachSpot.homeHelp,
-            child: HelpButton(screen: CoachScreen.home),
           ),
           const SettingsButton(),
           SettingsButton.trailingGap,

@@ -1,6 +1,6 @@
 # 경조사 장부 — Google Play 등록 안내
 
-정리한 날: 2026-12-02 · 패키지 이름 `com.heekangsong.gyeongjosa` · 버전 1.0.0 · 대상 SDK 36
+정리한 날: 2026-12-02 · 패키지 이름 `com.appmihk.gyeongjosa` · 버전 1.0.0 · 대상 SDK 36
 
 **누가 하나요?**
 - 🙋 **내가**: Play Console 웹사이트에서 직접 입력 · 결정 · 결제 · 테스터 모집
@@ -18,7 +18,7 @@
 | 쓰지 않는 파일 정리 | ✅ 완료 (2026-12-02) | — |
 | '더미데이터 추가' 코드 | 남겨 둠 (2026-12-02 결정, 출시 앱에는 메뉴가 없어 못 씀) | — |
 | 업로드 서명 키 + `android/key.properties` | ✅ 완료 (2026-12-02, `~/Setup/keys/gyeongjosa/upload-keystore.jks`, 별칭 `upload`) | 🙋 키 파일 · 비밀번호 따로 보관 |
-| AAB 파일 (`flutter build appbundle`) | ✅ 완료 (2026-12-02, 버전 1.0.0 (11), `build/app/outputs/bundle/release/app-release.aab`) | — |
+| AAB 파일 (`flutter build appbundle`) | ✅ 완료 (2026-12-02, 버전 1.0.0 (12), `build/app/outputs/bundle/release/app-release.aab`) | — |
 | 스토어 그래픽 이미지 1024×500, 휴대전화 스크린샷 6장 | ✅ 완료 (2026-12-02, `store/feature_graphic.png`, `store/screenshots/`) | 🙋 확인 |
 
 > 릴리스 빌드(AAB · 폰용 APK)는 이제 업로드 키로 서명돼요. `android/key.properties`가 없는 컴퓨터에서는 AAB를 만들지 않게 막아 두었어요(테스트 키 AAB는 Play가 받지 않음).

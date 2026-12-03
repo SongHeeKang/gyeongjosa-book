@@ -1,4 +1,4 @@
-package com.heekangsong.gyeongjosa
+package com.appmihk.gyeongjosa
 
 import android.content.Intent
 import android.os.Build

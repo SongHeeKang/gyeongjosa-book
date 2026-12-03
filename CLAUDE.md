@@ -13,7 +13,7 @@
 ## 참고 (구현 메모)
 
 - 기획서(`docs/v1 최종 기획서*.md`)는 2026-12-02 출시 준비로 모두 지웠다(맥 휴지통). 새 기획서를 받으면 같은 자리에 두고, 공개 저장소이므로 커밋하지 않는다(.gitignore). Claude Docs 링크는 VS Code에서 읽을 수 없으니 이 파일을 본다. 개인정보처리방침은 노션(`kPrivacyPolicyUrl`)이라 저장소의 PRIVACY.md는 지웠다. Play 등록 · 결제 테스트 안내는 `docs/PLAY_STORE_등록안내.md` 하나.
-- 앱 이름: 경조사 장부 / 패키지: com.heekangsong.gyeongjosa
+- 앱 이름: 경조사 장부 / 패키지: com.appmihk.gyeongjosa (2026-12-03 com.heekangsong에서 바꿈, Play 등록 전)
 - DB 스키마 변경 시 `lib/data/database_helper.dart`의 `_dbVersion`을 올리고 `_migrations`에 단계를 추가한다. 기존 데이터를 지우는 마이그레이션은 금지.
 - 무료 한도: 사람 50명(`kFreePeopleLimit`, 이 상수 하나만 바꾸면 문구까지 바뀜), 내 행사 1개. 관계별·연도별 차트만 프로 전용 (`lib/services/limits.dart`). 공유 · 다운로드(엑셀 .xlsx · 텍스트)는 무료: 홈(주고받은 내역) · 행사 상세(그 행사) 오른쪽 위 [공유] [다운로드] 아이콘(사람 탭 · 행사 탭에는 없음. 행사 탭의 행사 장부 전체 공유 · 다운로드와 그 코드는 2026-11-27 v1에서 없앰). 기록이 없으면 회색. 받기 끝내기 화면의 [공유하기]도 같은 선택창. 만드는 코드는 `lib/services/export_service.dart` 한 곳(행사 텍스트는 `ledger_text_format.dart` 재사용), 아이콘 · 선택창은 `lib/widgets/share_download.dart`. 다운로드는 `FilePicker.saveFile`(권한 요청 없음). 보관/지우기 질문은 다른 사람 행사 상세에서 공유한 뒤에만. 숨긴 [정보] 시트에 파일 종류 · 형식 버전(1)을 넣는다. 설정의 CSV 내보내기는 없앴다.
 - 행사는 만들 때 '누구 행사예요?'를 한 번 고른다(`reception_form_screen.dart`). 행사 탭 묶음 제목의 [+ 추가]는 그 종류로 골라 둔 채 연다(`openCreateEventOf`, 내 행사는 누르는 순간 한도 검사). 행사 0개 · 홈 일정 없음은 같은 `EmptyView`. 내 행사는 events + people/records('받음'), 다른 사람 행사는 receptions + reception_entries에만 저장하고 사람 탭 · 통계 · 한도에 넣지 않는다. 다른 사람 행사를 적는 중에는 결제 화면을 띄우지 않는다. 내 행사 한도는 [내 행사]를 고르는 순간 · [내 행사로 바꾸기]를 누르는 순간 검사한다.
